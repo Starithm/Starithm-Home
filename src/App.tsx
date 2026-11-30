@@ -1,7 +1,8 @@
 import { Suspense, lazy, useEffect, useRef } from 'react';
 import PrivacyPolicy from './pages/PrivacyPolicy';
 import { Routes, Route, Link, useLocation } from 'react-router-dom';
-import { SignInButton, UserButton, useAuth, AuthenticateWithRedirectCallback } from '@clerk/react';
+import { SignInButton, useAuth, AuthenticateWithRedirectCallback } from '@clerk/react';
+import { StarithmUserButton } from '@shared/components/StarithmUserButton';
 import '../shared/styles/globals.css';
 import { getQueryClient } from '@shared/lib/queryClient';
 import { QueryClientProvider } from '@tanstack/react-query';
@@ -57,7 +58,7 @@ function App() {
                   <button className="nav-link nav-signin-btn" onClick={saveReturnUrl}>Sign in</button>
                 </SignInButton>
               )}
-              {isSignedIn && <UserButton />}
+              {isSignedIn && <StarithmUserButton />}
             </div>
           </div>
         </nav>

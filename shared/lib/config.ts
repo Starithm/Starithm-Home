@@ -37,6 +37,11 @@ export const API_ENDPOINTS = {
   createComment: `${API_BASE_URL}/api/comments`,
   deleteComment: (id: string) => `${API_BASE_URL}/api/comments/${id}`,
   uploadCommentFile: `${API_BASE_URL}/api/comments/upload-file`,
+  // Evren watch: saved interests, emailed when matching events arrive (/novatrace/watch)
+  watch: `${API_BASE_URL}/api/watch`,
+  watchRule: (id: string) => `${API_BASE_URL}/api/watch/${encodeURIComponent(id)}`,
+  watchParse: `${API_BASE_URL}/api/watch/parse`,
+  watchUnsubscribe: `${API_BASE_URL}/api/watch/unsubscribe`,
   // Gold set: circulars checked blind by signed-in users (/novatrace/gold-set)
   goldNext: (exclude: number[]) => `${API_BASE_URL}/api/gold/next?exclude=${exclude.join(',')}`,
   goldStats: `${API_BASE_URL}/api/gold/stats`,

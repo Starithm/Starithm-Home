@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { Activity, Home, Search, Menu } from "lucide-react";
-import { SignInButton, UserButton, useAuth } from "@clerk/react";
+import { SignInButton, useAuth } from "@clerk/react";
+import { StarithmUserButton } from "@shared/components/StarithmUserButton";
 import { saveReturnUrl } from '@shared/lib/auth';
 import { ASK_ASSISTANT } from '@shared/lib/config';
 import { Sheet, SheetTrigger, SheetContent } from "@shared/components/ui/sheet";
@@ -47,6 +48,7 @@ export function Navbar() {
     }
   };
 
+
   const navigateToHome = () => {
     // Navigate to the main app's home route
     const target = '/';
@@ -85,7 +87,7 @@ export function Navbar() {
               </button>
             </SignInButton>
           ) : (
-            <UserButton afterSignOutUrl="/" />
+            <StarithmUserButton afterSignOutUrl="/" />
           )}
         </RightActions>
 
@@ -129,7 +131,7 @@ export function Navbar() {
                   </SignInButton>
                 ) : (
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                    <UserButton afterSignOutUrl="/" />
+                    <StarithmUserButton afterSignOutUrl="/" />
                     <span style={{ fontSize: '0.82rem', color: 'rgba(255,255,255,0.5)' }}>Account</span>
                   </div>
                 )}

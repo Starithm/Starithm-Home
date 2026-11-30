@@ -16,10 +16,14 @@ import {
   Home as HomeIcon,
   Crosshair,
   Info,
+  Bell,
 } from 'lucide-react';
 import { API_ENDPOINTS } from '@shared/lib/config';
 import { ErrorComponent, CelestialSphere } from '@shared/components';
-import { SignInButton, UserButton, useAuth } from '@clerk/react';
+import { SignInButton, useAuth } from '@clerk/react';
+import { StarithmUserButton } from '@shared/components/StarithmUserButton';
+import { WatchNudge } from '@shared/components/watch/WatchNudge';
+import { isWatchKind } from '@shared/components/watch/watch';
 import { saveReturnUrl } from '@shared/lib/auth';
 import { getTimeAgo } from '../utils/duration';
 import { EventsTable } from '../components/EventsTable';
@@ -503,6 +507,20 @@ export default function EventLevel() {
                 </div>
               </div>
 
+              {/* Email alerts for what this list shows: opens the alert form here, filled from the filters. */}
+              <WatchNudge where="events"
+                title={selectedSources.length > 0 || selectedAlertTypes.length > 0 ? 'Email me events like these' : 'Email me new events'}
+                trigger={(open) => (
+                  <FilterPill onClick={open} title="Get an email when matching events arrive">
+                    <Bell size={11} />
+                    Email alerts
+                  </FilterPill>
+                )}
+                prefill={{ filter: {
+                  ...(selectedAlertTypes.filter(isWatchKind).length ? { kinds: selectedAlertTypes.filter(isWatchKind).map((k) => k.toLowerCase()) } : {}),
+                  ...(selectedSources.length ? { instruments: selectedSources } : {}),
+                } }} />
+
               {/* Clear button — only when filters active */}
               {(selectedSources.length > 0 || selectedAlertTypes.length > 0 || nlQuery || coneSearch) && (
                 <FilterPill onClick={handleClearFilters} style={{ opacity: 0.6 }}>
@@ -586,7 +604,7 @@ export default function EventLevel() {
                   </button>
                 </SignInButton>
               ) : (
-                <UserButton afterSignOutUrl="/" />
+                <StarithmUserButton afterSignOutUrl="/" />
               )}
             </HeaderRight>
           </HeaderTop>
