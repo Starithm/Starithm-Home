@@ -24,6 +24,8 @@ export interface ObservationRow {
   telescope: string | null;
   instrument: string | null;
   time_since_trigger_s: number | null;
+  /** End of the interval the value covers; 0 for a window ending at the trigger (archival limits, v8). */
+  time_since_trigger_end_s?: number | null;
   time?: string | null;
   exposure_s?: number | null;
   analysis?: 'preliminary' | 'refined' | null;
@@ -226,13 +228,22 @@ export function fmtObservationValue(o: ObservationRow): string {
   return `${lim}${num}${err}${scale}${o.unit ? ` ${o.unit}` : ''}`;
 }
 
-/** Seconds after trigger → "T+42 s", "T+3.2 h", "T+5.1 d". */
-export function fmtSinceTrigger(s: number | null): string {
+/** A duration in words: "42 s", "12 min", "3.2 h", "5.1 d", "18 yr". */
+function fmtSpan(a: number): string {
+  if (a < 120) return `${Math.round(a)} s`;
+  if (a < 7200) return `${(a / 60).toFixed(0)} min`;
+  if (a < 172800) return `${(a / 3600).toFixed(1)} h`;
+  if (a < 2 * 365.25 * 86400) return `${(a / 86400).toFixed(a < 864000 ? 1 : 0)} d`;
+  return `${(a / (365.25 * 86400)).toFixed(0)} yr`;
+}
+
+/** Seconds after trigger → "T+42 s", "T+3.2 h", "T+5.1 d". A window ending at the trigger (an archival
+ *  Fermi-LAT limit: 18 years, 1 month, 1 day before a neutrino) → "18 yr before T0"; before it → "T−2.0 h". */
+export function fmtSinceTrigger(s: number | null, end?: number | null): string {
   if (s == null) return '—';
-  if (s < 120) return `T+${Math.round(s)} s`;
-  if (s < 7200) return `T+${(s / 60).toFixed(0)} min`;
-  if (s < 172800) return `T+${(s / 3600).toFixed(1)} h`;
-  return `T+${(s / 86400).toFixed(1)} d`;
+  if (s < 0 && end === 0) return `${-s >= 86400 && -s < 172800 ? '1 d' : fmtSpan(-s)} before T0`;
+  if (s < 0) return `T−${fmtSpan(-s)}`;
+  return `T+${fmtSpan(s)}`;
 }
 
 /** When the value was measured, in UTC: trigger time plus time since trigger, "2026-10-17 16:22".

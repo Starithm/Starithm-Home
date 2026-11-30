@@ -137,7 +137,7 @@ export function EventObservations({ circulars, t0, onOpenCircular }: {
                 <tbody>
                   {rows.map((o, i) => (
                     <ObsRow key={i} $limit={isLimit(o)} title={o.quote ?? undefined}>
-                      <td>{fmtSinceTrigger(o.time_since_trigger_s)}</td>
+                      <td>{fmtSinceTrigger(o.time_since_trigger_s, o.time_since_trigger_end_s)}</td>
                       <td style={{ whiteSpace: 'nowrap' }}>{fmtObservationUtc(t0, o.time_since_trigger_s)}</td>
                       {filter === 'all' && <td>{REGIMES.find(r => r.id === o.regime)?.label}</td>}
                       <td>{o.band ?? '—'}</td>
