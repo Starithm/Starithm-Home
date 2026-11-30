@@ -13,6 +13,7 @@ import {
   EXAMPLE_QUESTIONS, anonAskedCount, eventLabel, fetchCircular, opensInPopup, anonId, noteAnonAsked, sendFeedback, streamAsk,
 } from '@novatrace/lib/askCosmos';
 import * as S from '@novatrace/styled_pages/AskPage.styled';
+import { CONTACT_EMAIL } from '@shared/lib/contact';
 
 /* Ask Evren: the question box and its answer page. Replaces the old keyword event search at
  * /novatrace/search (the question lives in ?q=). Requirements: NovaTrace
@@ -483,7 +484,7 @@ function HelpBuild({ searchId, signedIn, onSignIn, getToken }: {
         </div>
       ))}
       <S.SectionNote style={{ margin: 0 }}>
-        Or email us at <S.Link href="mailto:contact.starithm@gmail.com">contact.starithm@gmail.com</S.Link>.
+        Or email us at <S.Link href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</S.Link>.
       </S.SectionNote>
       {!signedIn && (
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>

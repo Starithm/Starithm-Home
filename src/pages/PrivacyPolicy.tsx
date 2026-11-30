@@ -1,9 +1,9 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { ASK_ASSISTANT } from '@shared/lib/config';
+import { CONTACT_EMAIL } from '@shared/lib/contact';
 
-const LAST_UPDATED = 'October 30, 2026';
-const CONTACT_EMAIL = 'contact.starithm@gmail.com';
+const LAST_UPDATED = 'November 30, 2026';
 // Bold lead-ins inside a section (this page predates the design tokens).
 const STRONG = { color: '#fff' };
 
