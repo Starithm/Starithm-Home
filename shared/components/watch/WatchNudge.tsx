@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { useAuth, useClerk } from '@clerk/react';
 import { Bell, X } from 'lucide-react';
 import { saveReturnUrl } from '@shared/lib/auth';
@@ -56,8 +57,10 @@ export function WatchDialog({ title, prefill, autoSuggest, onClose }: {
 
   const signIn = () => { saveReturnUrl(); openSignIn({ forceRedirectUrl: window.location.href }); };
 
-  return (
-    <Overlay onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+  // Rendered at the end of <body>, above everything: inside the page, a chart or panel with its own
+  // stacking context (the event page's IceCube plot) drew over the dialog.
+  return createPortal(
+    <Overlay style={{ zIndex: 1000 }} onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <S.DialogCard ref={card} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1}>
         <S.DialogHead>
           <div>
@@ -86,6 +89,7 @@ export function WatchDialog({ title, prefill, autoSuggest, onClose }: {
           <WatchForm initial={emptyDraft(prefill)} autoSuggest={autoSuggest} onSaved={() => setSaved(true)} onCancel={onClose} />
         )}
       </S.DialogCard>
-    </Overlay>
+    </Overlay>,
+    document.body,
   );
 }
