@@ -14,6 +14,7 @@ export function WatchManager({ heading }: { heading?: string } = {}) {
   const [rules, setRules] = useState<WatchRule[] | null>(null);
   const [draft, setDraft] = useState<WatchDraft | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [confirming, setConfirming] = useState<string | null>(null);   // rule id awaiting "delete?"
 
   const load = useCallback(() => api(API_ENDPOINTS.watch).then((b) => { setRules(b.rules ?? []); setError(null); }).catch((e) => setError((e as Error).message)), [api]);
   useEffect(() => { if (isLoaded && isSignedIn) load(); }, [isLoaded, isSignedIn]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -59,8 +60,16 @@ export function WatchManager({ heading }: { heading?: string } = {}) {
               <S.RuleActions>
                 <C.QuietButton type="button" onClick={() => act(r, r.active ? 'pause' : 'resume')}>{r.active ? 'Pause' : 'Resume'}</C.QuietButton>
                 <C.QuietButton type="button" onClick={() => setDraft(draftFromRule(r))}>Edit</C.QuietButton>
-                <C.QuietButton type="button" onClick={() => act(r, 'delete')}>Delete</C.QuietButton>
+                <C.QuietButton type="button" onClick={() => setConfirming(r.id)}>Delete</C.QuietButton>
               </S.RuleActions>
+              {/* Deleting can't be undone, so it asks first, inline (no browser dialog). Pausing keeps it. */}
+              {confirming === r.id && (
+                <S.Confirm role="alert">
+                  <span>Delete “{r.name}”? This can't be undone. Pause it instead to keep it for later.</span>
+                  <C.QuietButton type="button" onClick={() => { setConfirming(null); act(r, 'delete'); }}>Delete</C.QuietButton>
+                  <C.QuietButton type="button" onClick={() => setConfirming(null)}>Keep</C.QuietButton>
+                </S.Confirm>
+              )}
             </S.RuleCard>
           ))}
         </S.List>

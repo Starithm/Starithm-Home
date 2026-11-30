@@ -96,6 +96,19 @@ export const ManagerTitle = styled.h2`
   color: var(--text-body);
 `;
 
+export const Confirm = styled.div`
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line-hairline);
+  color: var(--text-secondary);
+  font-size: 13px;
+  & > span { flex: 1 1 240px; }
+`;
+
 export const ManagerHead = styled.div`
   display: flex;
   flex-wrap: wrap;
