@@ -838,6 +838,7 @@ function EventRecord({ canonicalId }: { canonicalId?: string }) {
               <SectionNote>
                 {circulars.length} of {event.circulars.length}
                 {totalParsed > 0 && ` · ${totalParsed} values parsed from text`}
+                {' · summaries model-generated: the authors\u2019 findings and interpretations, not Starithm\u2019s'}
               </SectionNote>
             </SectionHead>
             <Tabs>

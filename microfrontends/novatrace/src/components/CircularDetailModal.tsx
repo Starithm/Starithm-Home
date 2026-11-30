@@ -161,7 +161,7 @@ export function CircularDetailModal({
             {alert?.summary && (
               <SummaryBlock>
                 <SummaryHeader>
-                  <EyebrowLabel>Summary</EyebrowLabel>
+                  <EyebrowLabel>Summary · model-generated, check the Circular</EyebrowLabel>
                   {typeof confidence === 'number' && (
                     <SummaryConfidence>confidence {Math.round(confidence * 100)}%</SummaryConfidence>
                   )}
