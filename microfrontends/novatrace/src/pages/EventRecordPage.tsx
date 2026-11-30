@@ -5,7 +5,10 @@ import { API_ENDPOINTS } from '@shared/lib/config';
 import { FITS_EXTS, IMAGE_EXTS, imageUrls, noticeAssets } from '@novatrace/lib/eventAssets';
 import { StarithmLoaderBlock } from '@shared/components/StarithmLoader';
 import { CommentThread } from '@shared/components/CommentThread';
-import { SignInButton, UserButton, useAuth } from '@clerk/react';
+import { SignInButton, useAuth } from '@clerk/react';
+import { StarithmUserButton } from '@shared/components/StarithmUserButton';
+import { WatchNudge } from '@shared/components/watch/WatchNudge';
+import { isWatchKind, kindSingular } from '@shared/components/watch/watch';
 import { saveReturnUrl } from '@shared/lib/auth';
 import {
   Page, TopBar, Crumbs, BrandMark, TopActions, GhostButton,
@@ -516,7 +519,7 @@ function EventRecord({ canonicalId }: { canonicalId?: string }) {
           <GhostButton onClick={copyLink}>
             {copied ? <Check size={12} /> : <Copy size={12} />}{copied ? 'Copied' : 'Copy link'}
           </GhostButton>
-          {isSignedIn ? <UserButton /> : (
+          {isSignedIn ? <StarithmUserButton /> : (
             <SignInButton mode="modal" forceRedirectUrl={window.location.href}>
               <GhostButton onClick={saveReturnUrl}>Sign in</GhostButton>
             </SignInButton>
@@ -630,6 +633,12 @@ function EventRecord({ canonicalId }: { canonicalId?: string }) {
             </Card>
             {/* Named by the event's name, never the model headline eventTitle falls back to. */}
             <EventAsk name={event.name || event.primaryName || event.canonicalId} kind={event.alertKind} />
+            {isWatchKind(event.alertKind) && (
+              <WatchNudge where="event"
+                title={`Get an email when the next ${kindSingular(event.alertKind)}${event.sourceName ? ` from ${event.sourceName}` : ''} arrives`}
+                detail="Free. One email per event or a daily digest, with a link to stop it in every email."
+                prefill={{ filter: { kinds: [event.alertKind.toLowerCase()], ...(event.sourceName ? { instruments: [event.sourceName] } : {}) } }} />
+            )}
           </RecordSection>
 
           {!noSky && <RecordSection id="position">

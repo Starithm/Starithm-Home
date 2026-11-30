@@ -1,6 +1,7 @@
 import { useEffect, useMemo } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { SignInButton, UserButton, useAuth } from '@clerk/react';
+import { SignInButton, useAuth } from '@clerk/react';
+import { StarithmUserButton } from '@shared/components/StarithmUserButton';
 import { useQuery } from '@tanstack/react-query';
 import { StarithmLoader } from '@shared/components/StarithmLoader';
 import {
@@ -101,7 +102,7 @@ export default function EarsPage() {
           {isSignedIn ? (
             /* Where sign-out lands is ClerkProvider's afterSignOutUrl (the site root), not this
                component's business. Passing it here type-errors in Clerk v6. */
-            <UserButton />
+            <StarithmUserButton />
           ) : (
             /* Come back to whatever was on screen, so a shared deep link survives the modal. */
             <SignInButton

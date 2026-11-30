@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { useSignIn, useAuth, useClerk, UserButton } from '@clerk/react';
+import { useSignIn, useAuth, useClerk } from '@clerk/react';
+import { StarithmUserButton } from '@shared/components/StarithmUserButton';
 import { saveReturnUrl } from '../../../shared/lib/auth';
 import { API_ENDPOINTS, ASK_ASSISTANT } from '../../../shared/lib/config';
 import { HeroSky } from './HeroSky';
@@ -508,7 +509,7 @@ export function Homepage() {
               <a href="/novatrace/events" className="hide-sm">NovaTrace</a>
               <a href={ASK_URL}>{ASK_ASSISTANT}</a>
               <a href="/blog" className="hide-sm">Blog</a>
-              {isSignedIn ? <UserButton /> : <NavButton type="button" onClick={openModal}>Sign in</NavButton>}
+              {isSignedIn ? <StarithmUserButton /> : <NavButton type="button" onClick={openModal}>Sign in</NavButton>}
             </NavLinks>
           </NavRow>
         </Wrap>

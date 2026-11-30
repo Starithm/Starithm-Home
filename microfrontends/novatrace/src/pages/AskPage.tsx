@@ -1,4 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
+import { WatchNudge } from '@shared/components/watch/WatchNudge';
+import { isWatchKind, kindSingular } from '@shared/components/watch/watch';
 import { useAuth, useClerk } from '@clerk/react';
 import { ThumbsDown, ThumbsUp } from 'lucide-react';
 import { Navbar } from '@novatrace/components/Navbar';
@@ -328,6 +330,19 @@ export default function AskPage() {
               ) : state.phase === 'done' && state.searchId && (
                 <Feedback searchId={state.searchId} getToken={() => (isSignedIn ? getToken() : Promise.resolve(null))} />
               )}
+
+              {/* After an answer: offer an alert for what they asked about, set up on this page. */}
+              {state.phase === 'done' && !foundNothing && (state.event && isWatchKind(state.event.kind) ? (
+                <WatchNudge where="ask"
+                  title={`Get an email when the next ${kindSingular(state.event.kind)} arrives`}
+                  detail="Free. One email per event or a daily digest, with a link to stop it in every email."
+                  prefill={{ filter: { kinds: [state.event.kind.toLowerCase()] } }} />
+              ) : (
+                <WatchNudge where="ask"
+                  title="Get an email when new events like this arrive"
+                  detail="We'll turn your question into an alert; check the choices before saving."
+                  prefill={{ text: asked.slice(0, 300) }} autoSuggest />
+              ))}
               {state.phase === 'done' && (
                 <S.SectionNote>Every sentence cites its circulars; uncited claims are removed before the answer is shown.</S.SectionNote>
               )}

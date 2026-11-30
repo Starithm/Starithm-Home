@@ -3,8 +3,9 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { Navbar } from '@novatrace/components/Navbar';
 import { API_ENDPOINTS } from '@shared/lib/config';
 import * as G from '@novatrace/styled_pages/GoldSet.styled';
+import * as C from '@shared/components/ui/controls';
 
-/* The "Stop this watch" link in watch emails (/novatrace/watch/unsubscribe?rule=…&token=…).
+/* The "Stop this alert" link in watch emails (/novatrace/watch/unsubscribe?rule=…&token=…).
  * It asks before acting: mail scanners open links on their own, and a page that unsubscribed on
  * load would stop watches nobody chose to stop. Pausing keeps the watch, so it can be resumed. */
 export default function WatchUnsubscribePage() {
@@ -32,17 +33,17 @@ export default function WatchUnsubscribePage() {
     <G.Root>
       <Navbar />
       <G.Main>
-        <G.H1>Stop this watch</G.H1>
-        <G.Panel>
+        <G.H1>Stop this alert</G.H1>
+        <C.Panel>
           {state === 'ask' && <>
-            <p>Stop the emails for this watch? It is paused, not deleted: you can turn it back on from your watches.</p>
-            <G.Actions><G.Primary type="button" onClick={stop}>Stop emails</G.Primary></G.Actions>
+            <p>Stop the emails for this alert? It is paused, not deleted: you can turn it back on from Email alerts in your account menu.</p>
+            <C.Actions><C.Primary type="button" onClick={stop}>Stop emails</C.Primary></C.Actions>
           </>}
           {state === 'busy' && <p>Stopping…</p>}
           {state === 'done' && <p>{message}</p>}
-          {state === 'error' && <G.Error role="alert">{message}</G.Error>}
-          <G.Muted><Link to="/novatrace/watch">Manage your watches</Link></G.Muted>
-        </G.Panel>
+          {state === 'error' && <C.Error role="alert">{message}</C.Error>}
+          <C.Muted><Link to="/novatrace/watch">Manage your alerts</Link></C.Muted>
+        </C.Panel>
       </G.Main>
     </G.Root>
   );

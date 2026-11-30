@@ -1,7 +1,8 @@
 import React, { useState } from "react";
-import { Activity, Bell, Home, Search, Menu } from "lucide-react";
+import { Activity, Home, Search, Menu } from "lucide-react";
 import { useLocation } from "wouter";
-import { SignInButton, UserButton, useAuth } from "@clerk/react";
+import { SignInButton, useAuth } from "@clerk/react";
+import { StarithmUserButton } from "@shared/components/StarithmUserButton";
 import { saveReturnUrl } from '@shared/lib/auth';
 import { ASK_ASSISTANT } from '@shared/lib/config';
 import { Sheet, SheetTrigger, SheetContent } from "@shared/components/ui/sheet";
@@ -61,14 +62,6 @@ export function Navbar() {
     }
   };
 
-  const navigateToWatch = () => {
-    const target = '/novatrace/watch';
-    if (typeof window !== 'undefined' && window.parent && window.parent !== window) {
-      window.parent.postMessage({ type: 'navigate', path: target }, '*');
-    } else {
-      window.location.href = target;
-    }
-  };
 
   const navigateToHome = () => {
     // Navigate to the main app's home route
@@ -100,7 +93,6 @@ export function Navbar() {
         <RightActions>
           <NavTextLink onClick={navigateToEvents}>View events</NavTextLink>
           <NavTextLink onClick={navigateToSearch}>{ASK_ASSISTANT}</NavTextLink>
-          <NavTextLink onClick={navigateToWatch}>Watch</NavTextLink>
           <NavTextLink onClick={navigateToHome}>Home</NavTextLink>
           {!isSignedIn ? (
             <SignInButton mode="modal" forceRedirectUrl={typeof window !== 'undefined' ? window.location.href : '/'}>
@@ -109,7 +101,7 @@ export function Navbar() {
               </button>
             </SignInButton>
           ) : (
-            <UserButton afterSignOutUrl="/" />
+            <StarithmUserButton afterSignOutUrl="/" />
           )}
         </RightActions>
 
@@ -137,13 +129,6 @@ export function Navbar() {
                 {ASK_ASSISTANT}
               </button>
               <button
-                onClick={() => { setDrawerOpen(false); navigateToWatch(); }}
-                style={drawerBtnStyle}
-              >
-                <Bell size={16} style={{ flexShrink: 0 }} />
-                Watch
-              </button>
-              <button
                 onClick={() => { setDrawerOpen(false); navigateToHome(); }}
                 style={drawerBtnStyle}
               >
@@ -160,7 +145,7 @@ export function Navbar() {
                   </SignInButton>
                 ) : (
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                    <UserButton afterSignOutUrl="/" />
+                    <StarithmUserButton afterSignOutUrl="/" />
                     <span style={{ fontSize: '0.82rem', color: 'rgba(255,255,255,0.5)' }}>Account</span>
                   </div>
                 )}

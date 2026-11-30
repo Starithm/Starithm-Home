@@ -4,6 +4,11 @@ import { Page, thinScrollbar } from '@shared/components/ui/primitives';
 /* Gold set checking page (/novatrace/gold-set). Tokens only (CLAUDE.md). Google Sans Code
  * throughout, as on Ask Evren: globals.css sets it on every element. */
 
+// Form controls live in shared/ (also used by the email-alert form); re-exported for this page.
+export {
+  Choices, Choice, Input, Select, TextArea, LinkButton, QuietButton, Actions, Primary, Secondary, Error, Panel, CheckRow, Muted,
+} from '@shared/components/ui/controls';
+
 export const Root = styled(Page)`
   font-family: var(--font-mono);
 `;
@@ -136,25 +141,6 @@ export const FieldHint = styled.p`
   color: var(--text-muted);
 `;
 
-export const Choices = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-`;
-
-export const Choice = styled.button<{ $on?: boolean }>`
-  min-height: 40px;
-  padding: 0 16px;
-  border-radius: 8px;
-  border: 1px solid ${(p) => (p.$on ? 'var(--primary)' : 'var(--line-control)')};
-  background: ${(p) => (p.$on ? 'var(--accent-surface)' : 'transparent')};
-  color: ${(p) => (p.$on ? 'var(--text-body)' : 'var(--text-secondary)')};
-  font: inherit;
-  cursor: pointer;
-  &:hover { border-color: var(--line-hover); }
-  &:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
-`;
-
 export const ValueCard = styled.div`
   margin-top: 12px;
   padding: 12px;
@@ -177,98 +163,10 @@ export const Label = styled.label<{ $span?: number }>`
   @media (max-width: 640px) { grid-column: span ${(p) => Math.min(p.$span ?? 1, 2)}; }
 `;
 
-const control = `
-  min-height: 38px;
-  padding: 0 10px;
-  border-radius: 6px;
-  border: 1px solid var(--line-control);
-  background: var(--surface-sunken);
-  color: var(--text-body);
-  font-family: var(--font-mono);
-  font-size: 13px;
-  min-width: 0;
-  &:focus { outline: none; border-color: var(--primary); }
-  &::placeholder { color: var(--text-placeholder); }
-`;
-
-export const Input = styled.input`${control}`;
-export const Select = styled.select`${control} padding: 0 6px;`;
-export const TextArea = styled.textarea`
-  ${control}
-  padding: 10px;
-  min-height: 72px;
-  resize: vertical;
-`;
-
 export const RowActions = styled.div`
   grid-column: 1 / -1;
   display: flex;
   justify-content: flex-end;
-`;
-
-export const LinkButton = styled.button`
-  min-height: 36px;
-  padding: 0 12px;
-  border-radius: 6px;
-  border: 1px dashed var(--accent-border);
-  background: transparent;
-  color: var(--accent-text);
-  font: inherit;
-  font-size: 13px;
-  cursor: pointer;
-  &:hover { border-color: var(--primary); }
-`;
-
-export const QuietButton = styled.button`
-  min-height: 36px;
-  padding: 0 10px;
-  border: 0;
-  background: transparent;
-  color: var(--text-muted);
-  font: inherit;
-  font-size: 13px;
-  cursor: pointer;
-  &:hover { color: var(--text-body); }
-`;
-
-export const Actions = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-`;
-
-export const Primary = styled.button`
-  min-height: 44px;
-  padding: 0 22px;
-  border: 0;
-  border-radius: 8px;
-  background: var(--primary);
-  color: var(--primary-foreground);
-  font: inherit;
-  font-weight: 700;
-  cursor: pointer;
-  &:disabled { opacity: 0.5; cursor: default; }
-  &:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
-`;
-
-export const Secondary = styled.button`
-  min-height: 44px;
-  padding: 0 18px;
-  border-radius: 8px;
-  border: 1px solid var(--line-control);
-  background: transparent;
-  color: var(--text-secondary);
-  font: inherit;
-  cursor: pointer;
-  &:hover { border-color: var(--line-hover); }
-`;
-
-export const Error = styled.p`
-  margin: 0;
-  color: var(--starithm-selective-yellow);
-  font-size: 14px;
 `;
 
 export const Rules = styled.details`
@@ -279,26 +177,6 @@ export const Rules = styled.details`
   & > summary { cursor: pointer; color: var(--text-secondary); }
   & ul { margin: 12px 0 4px; padding-left: 20px; color: var(--text-secondary); line-height: 1.6; max-width: var(--measure); }
   & li { margin-bottom: 6px; }
-`;
-
-export const Panel = styled.section`
-  padding: 24px;
-  border: 1px solid var(--line-hairline);
-  border-radius: 10px;
-  background: var(--surface);
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  max-width: 720px;
-`;
-
-export const CheckRow = styled.label`
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  color: var(--text-secondary);
-  font-size: 14px;
-  & input { margin-top: 3px; width: 18px; height: 18px; accent-color: var(--primary); }
 `;
 
 /* ── After submitting: the comparison ─────────────────────────────────────── */
@@ -331,10 +209,6 @@ export const Vals = styled.div`
   font-size: 13px;
   line-height: 1.6;
   color: var(--text-body);
-`;
-
-export const Muted = styled.span`
-  color: var(--text-muted);
 `;
 
 export const Verdict = styled.span<{ $tone: 'match' | 'miss' | 'extra' | 'none' }>`
