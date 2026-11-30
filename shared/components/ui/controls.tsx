@@ -102,7 +102,8 @@ export const Secondary = styled.button`
   color: var(--text-secondary);
   font: inherit;
   cursor: pointer;
-  &:hover { border-color: var(--line-hover); }
+  &:hover:not(:disabled) { border-color: var(--line-hover); }
+  &:disabled { opacity: 0.45; cursor: default; }
 `;
 
 export const Error = styled.p`

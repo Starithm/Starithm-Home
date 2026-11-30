@@ -19,6 +19,8 @@ export function WatchForm({ initial, autoSuggest, onSaved, onCancel }: {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const suggested = useRef(false);
+  // The words box is a fallback: the choices below are the form. Open when the alert came with words.
+  const [describeOpen, setDescribeOpen] = useState(!!initial.text.trim());
 
   const setFilter = (patch: Partial<WatchFilter>) => setDraft((d) => ({ ...d, filter: { ...d.filter, ...patch } }));
   const toggle = (key: 'kinds' | 'instruments', v: string) => setDraft((d) => {
@@ -30,7 +32,7 @@ export function WatchForm({ initial, autoSuggest, onSaved, onCancel }: {
 
   const suggest = async (text = draft.text) => {
     if (!text.trim()) return;
-    setBusy(true); setHint(null); setError(null);
+    setBusy(true); setError(null); setHint('Reading your words, a few seconds…');
     try {
       const b = await api(API_ENDPOINTS.watchParse, { method: 'POST', body: JSON.stringify({ text }) });
       if (b.filter) { setDraft((d) => ({ ...d, filter: { ...d.filter, ...b.filter } })); setHint('Filled in from your words: check the choices below before saving.'); }
@@ -56,16 +58,20 @@ export function WatchForm({ initial, autoSuggest, onSaved, onCancel }: {
   return (
     <form onSubmit={save} aria-label={draft.id ? 'Edit alert' : 'New alert'}>
       <S.Fields>
-        <S.Field>
-          <S.FieldName>Describe it (optional)</S.FieldName>
-          <S.Inline>
-            <C.Input value={draft.text} maxLength={300} placeholder="e.g. Swift gamma-ray bursts with a position"
-              onChange={(e) => setDraft({ ...draft, text: e.target.value })}
-              onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); suggest(); } }} />
-            <C.Secondary type="button" onClick={() => suggest()} disabled={busy || !draft.text.trim()}>Suggest</C.Secondary>
-          </S.Inline>
-          {hint && <C.Muted>{hint}</C.Muted>}
-        </S.Field>
+        {describeOpen ? (
+          <S.Field>
+            <S.FieldName>Describe it in words <C.Muted>(we'll fill in the choices below)</C.Muted></S.FieldName>
+            <S.Inline>
+              <C.Input value={draft.text} maxLength={300} placeholder="e.g. Swift gamma-ray bursts with a position" aria-label="Describe the alert in words"
+                onChange={(e) => setDraft({ ...draft, text: e.target.value })}
+                onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); suggest(); } }} />
+              <C.Secondary type="button" onClick={() => suggest()} disabled={busy || !draft.text.trim()}>{busy ? 'Filling in…' : 'Fill in choices'}</C.Secondary>
+            </S.Inline>
+            {hint && <C.Muted role="status">{hint}</C.Muted>}
+          </S.Field>
+        ) : (
+          <div><C.LinkButton type="button" onClick={() => setDescribeOpen(true)}>Or describe it in words</C.LinkButton></div>
+        )}
 
         <S.Field>
           <S.FieldName>Kind of event <C.Muted>(none = all)</C.Muted></S.FieldName>
