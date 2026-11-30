@@ -26,6 +26,7 @@ without executing JavaScript.
 - [Sitemap](https://starithm.ai/sitemap.xml): all event and blog URLs.
 - [RSS feed](https://starithm.ai/feed.xml): latest blog posts.
 - [robots.txt](https://starithm.ai/robots.txt): crawler policy — AI agents are welcome.
+- [MCP server](https://starithm.ai/blog/posts/starithm-mcp-server): `https://mcp.starithm.ai/mcp` (Streamable HTTP, sign-in with a free Starithm account). AI assistants can find events, read GCN Circulars and ATels, and get extracted values, each with its source sentence.
 - [llms-full.txt](https://starithm.ai/llms-full.txt): a fuller, single-file description of the platform, its data model, and how to cite it.
 
 ## About

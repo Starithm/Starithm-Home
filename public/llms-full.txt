@@ -95,6 +95,17 @@ multi-messenger astronomy.
 - Crawler policy (AI agents welcome): https://starithm.ai/robots.txt
 - Concise index for agents: https://starithm.ai/llms.txt
 
+## MCP server (for AI assistants)
+
+Address: `https://mcp.starithm.ai/mcp` (Model Context Protocol, Streamable HTTP). Sign-in with a free
+Starithm account (OAuth via clerk.starithm.ai) is required; read-only; daily limits per account.
+
+- Claude Code: `claude mcp add --transport http starithm https://mcp.starithm.ai/mcp`, then `/mcp` → Authenticate.
+- Claude desktop / claude.ai: Settings → Connectors → Add custom connector.
+- Tools: `find_events`, `get_event`, `get_event_values` (extracted values with verbatim quote, source
+  circular and accuracy note), `get_circular`, `search_circulars`, `get_counterparts`.
+- Announcement: https://starithm.ai/blog/posts/starithm-mcp-server
+
 ## How to cite and attribute
 
 For research or educational use, cite the event page (each carries a BibTeX
