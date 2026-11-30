@@ -1,6 +1,7 @@
 export const config = { runtime: 'edge' };
 
 import { isBot, htmlResponse, serveSpa, esc, injectHead } from './_shared/prerender';
+import { CONTACT_EMAIL } from '../shared/lib/contact';
 
 // The homepage for crawlers. index.html is the shell every SPA route shares, so its tags are generic and
 // its body is empty: Googlebot and AI fetchers saw only "Starithm - Real-time Astronomical Event
@@ -102,7 +103,7 @@ function body(items: Latest[]): string {
   ${items.length ? `<section><h2>Latest circulars</h2><ul>
     ${items.map(k => li(`<a href="${k.canonicalId ? `${SITE}/novatrace/events/${encodeURIComponent(k.canonicalId)}` : `${SITE}/novatrace/events`}">${esc(k.label)}</a>${k.event ? ` (${esc(k.event)})` : ''}: ${esc(k.what)}, ${esc(new Date(k.date).toISOString().slice(0, 16).replace('T', ' '))} UTC`)).join('\n    ')}
   </ul></section>` : ''}
-  <section><h2>Built for astronomers</h2><p>Values are extracted by language models, and each links to its circular. If you spot an error, have observations or data to add, or want to help shape what we build: <a href="mailto:contact.starithm@gmail.com">contact.starithm@gmail.com</a> or <a href="https://www.linkedin.com/company/starithm">LinkedIn</a>. Reading needs no account.</p></section>
+  <section><h2>Built for astronomers</h2><p>Values are extracted by language models, and each links to its circular. If you spot an error, have observations or data to add, or want to help shape what we build: <a href="mailto:${CONTACT_EMAIL}">${CONTACT_EMAIL}</a> or <a href="https://www.linkedin.com/company/starithm">LinkedIn</a>. Reading needs no account.</p></section>
 </div>
 <script>document.getElementById('__prerender__').style.display='none';</script>`;
 }

@@ -17,6 +17,7 @@ import {
   Column, ColumnTag, Item, ItemHead, ItemGlyph, ItemTitle, ItemBody, Empty,
   Footnote, STATUS_GLYPH,
 } from '../styled_components/RoadmapFrontier.styled';
+import { CONTACT_EMAIL } from '@shared/lib/contact';
 
 const ORDER: RoadmapStatus[] = ['held', 'crossing', 'ahead'];
 
@@ -135,7 +136,7 @@ export default function Roadmap() {
           <Footnote>
             {held} shipped · {crossing} in progress · {ROADMAP_ITEMS.length} total. Dates are
             deliberately absent — order is the commitment, not timing. Questions or
-            corrections: <a href="mailto:contact.starithm@gmail.com">contact.starithm@gmail.com</a>.
+            corrections: <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.
           </Footnote>
         </Card>
       </Shell>

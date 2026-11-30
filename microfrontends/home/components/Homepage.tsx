@@ -18,6 +18,7 @@ import {
   SplitRow, Providers, ErrorNote, FormCard, FormTitle, FakeField, FieldRow,
   Closing, Contact, Footer, FooterCols,
 } from '../styled_components/HomepageV3.styled';
+import { CONTACT_EMAIL } from '@shared/lib/contact';
 
 /* Homepage v3 (2026-11-12), built from the Claude Design canvas "Starithm homepage redesign"
    (docs/homepage-redesign-brief.md holds the facts it may state). Every number here is checked:
@@ -627,7 +628,7 @@ export function Homepage() {
               observations or data to add, or want to help shape what we build, we&rsquo;d like to hear from you.
             </Muted>
             <div>
-              <GhostButton href="mailto:contact.starithm@gmail.com" aria-label="Email contact.starithm@gmail.com">Email</GhostButton>
+              <GhostButton href={`mailto:${CONTACT_EMAIL}`} aria-label={`Email ${CONTACT_EMAIL}`}>Email</GhostButton>
               <GhostButton href="https://www.linkedin.com/company/starithm" target="_blank" rel="noopener noreferrer">LinkedIn</GhostButton>
             </div>
           </Contact>
@@ -645,7 +646,7 @@ export function Homepage() {
             <div><span>Writing</span><a href="/blog">Blog</a><a href="/blog/roadmap">Roadmap</a></div>
             <div>
               <span>Contact</span>
-              <a href="mailto:contact.starithm@gmail.com">Email</a>
+              <a href={`mailto:${CONTACT_EMAIL}`}>Email</a>
               {/* Platform names, not handles: @starithm_ai and @starithm.ai differ only by underscore vs dot. */}
               <a href="https://x.com/starithm_ai" target="_blank" rel="noopener noreferrer" aria-label="Starithm on X (@starithm_ai)">X</a>
               <a href="https://www.instagram.com/starithm.ai/" target="_blank" rel="noopener noreferrer" aria-label="Starithm on Instagram (@starithm.ai)">Instagram</a>
