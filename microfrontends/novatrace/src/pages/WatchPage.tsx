@@ -16,7 +16,7 @@ type Rule = {
   id: string; name: string; text: string | null; filter: Filter; mode: 'instant' | 'daily'; digest_hour: number;
   active: boolean; description: string; created_at: string;
 };
-type Draft = { id?: string; name: string; text: string; filter: Filter; mode: 'instant' | 'daily'; localHour: number };
+type Draft = { id?: string; name: string; text: string; filter: Filter; mode: 'instant' | 'daily'; utcHour: number };
 
 // Plural, as categories to follow; the same words as the server's description of a watch
 // (database_microservice/watch.ts describeWatchFilter).
@@ -26,10 +26,16 @@ const FALLBACK_INSTRUMENTS = ['Fermi GBM', 'Swift BAT', 'SVOM', 'Einstein Probe 
 // Position precision choices, in degrees.
 const PRECISION: [string, number | null][] = [['Any (or none)', null], ['Has a position', 0], ['Better than 10°', 10], ['Better than 1°', 1], ['Better than 10′', 1 / 6], ['Better than 1′', 1 / 60]];
 
-const utcHourFromLocal = (h: number) => { const d = new Date(); d.setHours(h, 0, 0, 0); return d.getUTCHours(); };
-const localHourFromUtc = (h: number) => { const d = new Date(); d.setUTCHours(h, 0, 0, 0); return d.getHours(); };
-const hourLabel = (h: number) => new Date(2000, 0, 1, h).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-const emptyDraft = (): Draft => ({ name: '', text: '', filter: {}, mode: 'instant', localHour: 8 });
+// Digests go out on the hour in UTC. Each choice is shown as the viewer's local time of that UTC hour, so
+// half-hour time zones (IST is UTC+5:30) see the real time, e.g. 8:30, not a rounded 8:00.
+const localTimeOfUtcHour = (h: number) => { const d = new Date(); d.setUTCHours(h, 0, 0, 0); return d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); };
+const UTC_HOURS_BY_LOCAL = Array.from({ length: 24 }, (_, h) => h).sort((a, b) => {
+  const t = (h: number) => { const d = new Date(); d.setUTCHours(h, 0, 0, 0); return d.getHours() * 60 + d.getMinutes(); };
+  return t(a) - t(b);
+});
+// Default: the UTC hour that lands nearest 8 in the morning here.
+const defaultUtcHour = () => { const d = new Date(); d.setHours(8, 0, 0, 0); return d.getUTCHours(); };
+const emptyDraft = (): Draft => ({ name: '', text: '', filter: {}, mode: 'instant', utcHour: defaultUtcHour() });
 
 function precisionValue(f: Filter): number | null {
   if (f.maxErrorDeg != null) return f.maxErrorDeg;
@@ -103,7 +109,7 @@ export default function WatchPage() {
       text: draft.text.trim() || null,
       filter: clean,
       mode: draft.mode,
-      digestHour: utcHourFromLocal(draft.localHour),
+      digestHour: draft.utcHour,
     };
     setBusy(true); setError(null);
     try {
@@ -122,7 +128,7 @@ export default function WatchPage() {
     catch (e) { setError((e as Error).message); }
   };
   const edit = (r: Rule) => {
-    setDraft({ id: r.id, name: r.name, text: r.text ?? '', filter: r.filter ?? {}, mode: r.mode, localHour: localHourFromUtc(r.digest_hour) });
+    setDraft({ id: r.id, name: r.name, text: r.text ?? '', filter: r.filter ?? {}, mode: r.mode, utcHour: r.digest_hour });
     setHint(null); window.scrollTo({ top: 0 });
   };
 
@@ -207,8 +213,8 @@ export default function WatchPage() {
                   {draft.mode === 'daily' && (
                     <S.Inline>
                       <span>at</span>
-                      <G.Select value={draft.localHour} onChange={(e) => setDraft({ ...draft, localHour: Number(e.target.value) })} aria-label="Digest time">
-                        {Array.from({ length: 24 }, (_, h) => <option key={h} value={h}>{hourLabel(h)}</option>)}
+                      <G.Select value={draft.utcHour} onChange={(e) => setDraft({ ...draft, utcHour: Number(e.target.value) })} aria-label="Digest time">
+                        {UTC_HOURS_BY_LOCAL.map((h) => <option key={h} value={h}>{localTimeOfUtcHour(h)}</option>)}
                       </G.Select>
                       <G.Muted>{tz}</G.Muted>
                     </S.Inline>
@@ -237,8 +243,8 @@ export default function WatchPage() {
                   <S.RuleCard key={r.id} $paused={!r.active}>
                     <S.RuleMain>
                       <S.RuleName>{r.name}{!r.active && <S.Badge>Paused</S.Badge>}</S.RuleName>
-                      <S.RuleDesc>{r.description}</S.RuleDesc>
-                      <G.Muted>{r.mode === 'daily' ? `Daily digest at ${hourLabel(localHourFromUtc(r.digest_hour))}` : 'An email for each event'}</G.Muted>
+                      {r.description.toLowerCase() !== r.name.toLowerCase() && <S.RuleDesc>{r.description}</S.RuleDesc>}
+                      <G.Muted>{r.mode === 'daily' ? `Daily digest at ${localTimeOfUtcHour(r.digest_hour)}` : 'An email for each event'}</G.Muted>
                     </S.RuleMain>
                     <S.RuleActions>
                       <G.QuietButton type="button" onClick={() => setActive(r, !r.active)}>{r.active ? 'Pause' : 'Resume'}</G.QuietButton>

@@ -37,11 +37,12 @@ export const List = styled.div`
   max-width: 720px;
 `;
 
+// Name and details on the left, actions pinned top-right on every card (a long description wraps
+// inside its column instead of pushing the actions to a new row).
 export const RuleCard = styled.div<{ $paused?: boolean }>`
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
   gap: 12px;
   padding: 16px 20px;
   border: 1px solid var(--line-hairline);
@@ -83,4 +84,5 @@ export const Badge = styled.span`
 export const RuleActions = styled.div`
   display: flex;
   gap: 4px;
+  @media (max-width: 560px) { grid-column: 1 / -1; }
 `;
