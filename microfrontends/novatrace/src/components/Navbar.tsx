@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Activity, Home, Search, Menu } from "lucide-react";
+import { Activity, Bell, Home, Search, Menu } from "lucide-react";
 import { useLocation } from "wouter";
 import { SignInButton, UserButton, useAuth } from "@clerk/react";
 import { saveReturnUrl } from '@shared/lib/auth';
@@ -61,6 +61,15 @@ export function Navbar() {
     }
   };
 
+  const navigateToWatch = () => {
+    const target = '/novatrace/watch';
+    if (typeof window !== 'undefined' && window.parent && window.parent !== window) {
+      window.parent.postMessage({ type: 'navigate', path: target }, '*');
+    } else {
+      window.location.href = target;
+    }
+  };
+
   const navigateToHome = () => {
     // Navigate to the main app's home route
     const target = '/';
@@ -91,6 +100,7 @@ export function Navbar() {
         <RightActions>
           <NavTextLink onClick={navigateToEvents}>View events</NavTextLink>
           <NavTextLink onClick={navigateToSearch}>{ASK_ASSISTANT}</NavTextLink>
+          <NavTextLink onClick={navigateToWatch}>Watch</NavTextLink>
           <NavTextLink onClick={navigateToHome}>Home</NavTextLink>
           {!isSignedIn ? (
             <SignInButton mode="modal" forceRedirectUrl={typeof window !== 'undefined' ? window.location.href : '/'}>
@@ -125,6 +135,13 @@ export function Navbar() {
               >
                 <Search size={16} style={{ flexShrink: 0 }} />
                 {ASK_ASSISTANT}
+              </button>
+              <button
+                onClick={() => { setDrawerOpen(false); navigateToWatch(); }}
+                style={drawerBtnStyle}
+              >
+                <Bell size={16} style={{ flexShrink: 0 }} />
+                Watch
               </button>
               <button
                 onClick={() => { setDrawerOpen(false); navigateToHome(); }}

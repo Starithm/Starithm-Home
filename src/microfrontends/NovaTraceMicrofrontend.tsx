@@ -9,6 +9,8 @@ import CircularEventPage from '../../microfrontends/novatrace/src/pages/Circular
 import CircularArchive from '../../microfrontends/novatrace/src/pages/CircularArchive';
 import NotFound from '../../microfrontends/novatrace/src/pages/NotFound';
 import GoldSetPage from '../../microfrontends/novatrace/src/pages/GoldSetPage';
+import WatchPage from '../../microfrontends/novatrace/src/pages/WatchPage';
+import WatchUnsubscribePage from '../../microfrontends/novatrace/src/pages/WatchUnsubscribePage';
 
 const NovaTraceMicrofrontend: React.FC = () => {
   const location = useLocation();
@@ -37,6 +39,11 @@ const NovaTraceMicrofrontend: React.FC = () => {
         return <CircularArchive />;
       case '/novatrace/gold-set':
         return <GoldSetPage />;
+      // Evren watch: saved interests, emailed when matching events arrive.
+      case '/novatrace/watch':
+        return <WatchPage />;
+      case '/novatrace/watch/unsubscribe':
+        return <WatchUnsubscribePage />;
       // /alerts was never an alerts page — it is an archive of GCN circulars. Redirect so
       // existing links and indexed URLs keep working.
       case '/novatrace/alerts':
