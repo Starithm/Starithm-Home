@@ -52,7 +52,7 @@ const TIME_TICKS: [number, string][] = [[1, '1 s'], [10, '10 s'], [60, '1 min'],
 const MODE_LABEL: Record<string, string> = { WTSLEW: 'Windowed Timing (settling)', WT: 'Windowed Timing', PC: 'Photon Counting' };
 
 /** UKSSDC points, and circular soft X-ray fluxes (normalised to erg/cm²/s, with a time since trigger). */
-function points(curve: LightCurve | null, circulars: CircularLike[]): Pt[] {
+function points(curve: LightCurve | null, circulars: CircularLike[], t0: string | null = null): Pt[] {
   const out: Pt[] = [];
   for (const s of curve?.series ?? []) {
     for (const [t, tp, tn, v, vp, vn] of s.points) {
@@ -60,7 +60,7 @@ function points(curve: LightCurve | null, circulars: CircularLike[]): Pt[] {
       out.push({ t, tLo: t + tn, tHi: t + tp, v, vLo: s.limit ? v : v + vn, vHi: s.limit ? v : v + vp, limit: s.limit, group: 'xrt', mode: s.mode, from: 'ukssdc' });
     }
   }
-  for (const o of eventObservations(circulars)) {
+  for (const o of eventObservations(circulars, t0)) {
     const n = o.norm;
     if (!isEventLight(o) || o.regime !== 'xray' || n?.dim !== 'energy_flux' || !(n.value && n.value > 0) || !(o.time_since_trigger_s && o.time_since_trigger_s > 0)) continue;
     // Soft X-rays only, comparable with XRT's 0.3-10 keV ("20 keV - 10 MeV" is a prompt flux).
@@ -80,11 +80,12 @@ function points(curve: LightCurve | null, circulars: CircularLike[]): Pt[] {
 const DIAMOND = (cx: number, cy: number, r: number) => `M${cx},${cy - r} L${cx + r},${cy} L${cx},${cy + r} L${cx - r},${cy} Z`;
 const TRIANGLE = (cx: number, cy: number) => `M${cx - 4},${cy - 4} L${cx + 4},${cy - 4} L${cx},${cy + 3} Z`;
 
-export function EventLightCurve({ curves, circulars, onOpenCircular }: {
+export function EventLightCurve({ curves, circulars, t0, onOpenCircular }: {
+  t0?: string | null;
   curves?: LightCurve[]; circulars: CircularLike[]; onOpenCircular: (alertKey: string) => void;
 }) {
   const curve = curves?.find(c => c.source === 'swift_xrt') ?? null;
-  const pts = useMemo(() => points(curve, circulars), [curve, circulars]);
+  const pts = useMemo(() => points(curve, circulars, t0 ?? null), [curve, circulars, t0]);
   const svgRef = useRef<SVGSVGElement>(null);
   const [hover, setHover] = useState<number | null>(null);
   if (!pts.length) return null;

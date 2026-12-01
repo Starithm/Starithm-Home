@@ -8,6 +8,7 @@
  */
 
 import { utcMinute } from '@shared/utils/time';
+import { sinceT0 } from './obsTime';
 
 export interface ObservationRow {
   quantity: string | null;       // magnitude | flux | flux_density | count_rate | (prompt) duration | fluence | peak_flux | photon_index | epeak | …
@@ -121,11 +122,14 @@ export interface Observation extends ObservationRow {
 
 interface CircularLike { alertKey: string; date: string; data?: { observations?: { rows?: ObservationRow[] } } }
 
-export function eventObservations(circulars: CircularLike[]): Observation[] {
+/** `t0`: the record's t0. A row with an absolute time is measured from it (utils/obsTime.ts): circulars
+ *  count "since trigger" from different triggers (GRB 261007A: up to ~4 min apart). */
+export function eventObservations(circulars: CircularLike[], t0: string | null = null): Observation[] {
   const out: Observation[] = [];
   for (const c of circulars) {
-    for (const o of c.data?.observations?.rows ?? []) {
-      if (o.value == null) continue;
+    for (const row of c.data?.observations?.rows ?? []) {
+      if (row.value == null) continue;
+      const o = { ...row, time_since_trigger_s: sinceT0(row, t0).s };
       out.push({ ...o, alertKey: c.alertKey, date: c.date, regime: regimeOf(o.band, o.unit) });
     }
   }
@@ -164,8 +168,8 @@ export function burstProperties(circulars: CircularLike[], catalogs: CatalogValu
 const MAX_SINCE_S = 365 * 86400;
 
 /** What the event page shows: the burst's own light, with plausible times. */
-export function shownObservations(circulars: CircularLike[]): { obs: Observation[]; hidden: number } {
-  const rows = eventObservations(circulars);
+export function shownObservations(circulars: CircularLike[], t0: string | null = null): { obs: Observation[]; hidden: number } {
+  const rows = eventObservations(circulars, t0);
   const own = rows.filter(o => isEventLight(o) && (o.time_since_trigger_s == null || o.time_since_trigger_s <= MAX_SINCE_S));
   // Hidden = other objects' light (hosts, field and comparison stars); burst properties have their own section.
   return { obs: own, hidden: rows.filter(o => !isEventLight(o) && o.object !== 'prompt').length };

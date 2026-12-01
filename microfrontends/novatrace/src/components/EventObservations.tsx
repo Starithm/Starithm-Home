@@ -85,7 +85,7 @@ export function EventObservations({ circulars, t0, onOpenCircular }: {
   const [filter, setFilter] = useState<Regime | 'all'>('all');
   const [all, setAll] = useState(false);
   const { obs, hidden, cov } = useMemo(() => {
-    return { ...shownObservations(circulars), cov: observationsCoverage(circulars) };
+    return { ...shownObservations(circulars, t0), cov: observationsCoverage(circulars) };
   }, [circulars]);
 
   const lanes = REGIMES.filter(r => obs.some(o => o.regime === r.id));

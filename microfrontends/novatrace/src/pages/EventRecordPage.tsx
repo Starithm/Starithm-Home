@@ -470,7 +470,7 @@ function EventRecord({ canonicalId }: { canonicalId?: string }) {
   });
   const locRows = localisations.filter(l => l.errorDeg != null && (l.from.kind === 'circular' || tightest.get(l.instrument) === l));
 
-  const observationsCount = shownObservations(event.circulars).obs.length;
+  const observationsCount = shownObservations(event.circulars, event.t0).obs.length;
   const burstCount = burstProperties(event.circulars, event.catalogValues).length;
   const noSky = !!event.origin && !ORIGIN[event.origin]?.sky;
   const facts = keyFacts({
@@ -726,7 +726,7 @@ function EventRecord({ canonicalId }: { canonicalId?: string }) {
 
           <EventBurstProperties circulars={event.circulars} catalogs={event.catalogValues} onOpenCircular={openCircular} />
 
-          <EventLightCurve curves={event.lightCurves} circulars={event.circulars} onOpenCircular={openCircular} />
+          <EventLightCurve curves={event.lightCurves} circulars={event.circulars} t0={event.t0} onOpenCircular={openCircular} />
 
           <EventIceCat name={eventTitle(event)} notices={event.notices} />
 
