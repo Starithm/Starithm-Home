@@ -235,10 +235,18 @@ function scalarValues(m: Record<string, any> | undefined): Array<[string, string
  * hidden — "not reported" is the common case and listing them would bury the
  * fields that do carry a value.
  */
+/* A notice with no position sends RA 0, Dec 0, error 0 (Fermi GBM_ALERT: Coords_String
+   "unavailable/inappropriate", GRB 261007A). Printed as is, it read as a position at 0, 0. */
+const PLACEHOLDER_POSITION_KEYS = /^(ra|dec|ra_dec_error|error_radius|ra_deg|dec_deg)$/i;
+const hasPlaceholderPosition = (p: Record<string, any>) => Number(p.ra) === 0 && Number(p.dec) === 0;
+
 function payloadFields(payload: Record<string, any> | null | undefined): Array<[string, string]> {
   const out: Array<[string, string]> = [];
+  const placeholder = hasPlaceholderPosition(payload || {});
+  if (placeholder) out.push(['position', 'none in this notice (sent as RA 0, Dec 0)']);
   for (const [k, v] of Object.entries(payload || {})) {
     if (v == null || v === '') continue;
+    if (placeholder && PLACEHOLDER_POSITION_KEYS.test(k)) continue;
     if (Array.isArray(v)) {
       if (v.length) out.push([k, v.map(x => (typeof x === 'object' ? JSON.stringify(x) : String(x))).join(', ')]);
       continue;
