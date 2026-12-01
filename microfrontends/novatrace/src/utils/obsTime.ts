@@ -7,8 +7,8 @@
 // and ZTF's rows, which give only a UTC time, had no time at all (re-check through MCP, 2026-12-01).
 //
 // So: when a row states an absolute time (ISO, "HH:MM:SS UT on October 8 2026", MJD, a range, or a
-// bare clock time on the burst's day), the time since t0 is computed from it. Otherwise the reported
-// value stands. A parse that disagrees with the reported value by more than a day is not trusted.
+// bare clock time on the burst's day; a range's start), the time since t0 is computed from it. Otherwise the reported
+// value stands. A parse more than an hour from the reported value is not trusted (a wrong date).
 // Copy of NovaTrace novatrace_microservice/service/obs-time.ts (MCP, crawler page, Ask digest): keep in step.
 
 const MONTHS: Record<string, number> = { jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11 };
@@ -35,17 +35,22 @@ function instant(text: string, nearMs: number | null): number | null {
   return null;
 }
 
-/** The instant a row's `time` names: a range ("A to B", "A - B") gives its midpoint. */
+/** The instant a row's `time` names: a range ("A to B", "A - B") gives its START, as
+ *  time_since_trigger_s does (the end is time_since_trigger_end_s). */
 export function absoluteTime(time: string | null | undefined, nearMs: number | null): number | null {
   if (!time || typeof time !== 'string') return null;
   const parts = time.split(/\s+(?:to|until|-|–)\s+/);
   if (parts.length === 2) {
     const a = instant(parts[0], nearMs);
-    const b = a != null ? instant(parts[1], a) : null;
-    if (a != null && b != null && b >= a) return (a + b) / 2;
+    if (a != null) return a;
   }
   return instant(time, nearMs);
 }
+
+/** Beyond this, a disagreement with the reported time is a wrong date (in the row's time or in the
+ *  reported figure, which can't be told apart), not another trigger: 232 rows over 1 h on 2026-12-01,
+ *  e.g. EP260210a "2026-02-11 14:49:07" for a figure of +4.5 h. Those keep the reported value. */
+const MAX_REFERENCE_SHIFT_S = 3600;
 
 export interface SinceT0 { s: number | null; reported: number | null; basis: 'utc' | 'reported' | null }
 
@@ -57,7 +62,10 @@ export function sinceT0(row: { time?: string | null; time_since_trigger_s?: numb
     const abs = absoluteTime(row.time ?? null, t0ms);
     if (abs != null) {
       const s = Math.round((abs - t0ms) / 100) / 10;
-      if (Math.abs(s) < 3 * 365 * 86400 && (reported == null || Math.abs(s - reported) <= 86400)) return { s, reported, basis: 'utc' };
+      // With nothing reported to compare, a time more than 30 d before t0 or a year after is a typo
+      // (GRB 260310A: "2025-03-13" for a March 2026 burst); pre-event reference images are days before.
+      const plausible = reported != null ? Math.abs(s - reported) <= MAX_REFERENCE_SHIFT_S : s >= -30 * 86400 && s <= 365 * 86400;
+      if (plausible) return { s, reported, basis: 'utc' };
     }
   }
   return { s: reported, reported, basis: reported != null ? 'reported' : null };
