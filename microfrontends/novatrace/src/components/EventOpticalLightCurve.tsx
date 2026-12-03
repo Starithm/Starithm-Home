@@ -8,9 +8,10 @@ import { RecordSection, SectionToggle } from './RecordSection';
  *               objects outside ZTF, e.g. SN 2026ahvu), plus the classification spectra and host
  *   alerce_ztf  ZTF via ALeRCE (detections and non-detections)
  *   fink_lsst   Rubin/LSST via Fink: difference-image flux in nJy, drawn as AB mag where positive
+ *   atlas       ATLAS forced photometry at the position (c, o; every night ATLAS observed it), AB mag
  * Colour is the filter's wavelength, on the X-ray chart's validated hues: blue/green bands (u g B V, ATLAS
  * cyan) --chart-2, red (r R, ATLAS orange) --chart-3, near-IR (i z y J H K) --chart-1, white-light filters
- * (GOTO L, clear) neutral. Shape is the source: TNS diamonds, ZTF circles, LSST squares; upper limits open
+ * (GOTO L, clear) neutral. Shape is the source: TNS diamonds, ZTF circles, LSST squares, ATLAS up-triangles; upper limits open
  * down-triangles, as on the X-ray chart. Each source's credit is the section's footnote. No points, no section. */
 
 export interface OpticalCurve {
@@ -21,13 +22,14 @@ export interface OpticalCurve {
 }
 
 type Fam = 'blue' | 'red' | 'ir' | 'white';
-type Src = 'tns' | 'alerce_ztf' | 'fink_lsst';
+type Src = 'tns' | 'alerce_ztf' | 'fink_lsst' | 'atlas';
 interface Pt { mjd: number; mag: number; err: number | null; limit: boolean; band: string; fam: Fam; src: Src; instrument: string | null }
 
 const SOURCES: Record<Src, { label: string; shape: string }> = {
   tns: { label: 'Reported to TNS', shape: 'diamond' },
   alerce_ztf: { label: 'ZTF (ALeRCE)', shape: 'circle' },
   fink_lsst: { label: 'Rubin/LSST (Fink)', shape: 'square' },
+  atlas: { label: 'ATLAS forced photometry', shape: 'triangle-up' },
 };
 const FAMS: { id: Fam; label: string; cls: string }[] = [
   { id: 'blue', label: 'Blue–green (u g B V, ATLAS c)', cls: 'b-blue' },
@@ -84,6 +86,8 @@ const niceStep = (span: number) => [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000].fi
 
 const DIAMOND = (cx: number, cy: number, r: number) => `M${cx},${cy - r} L${cx + r},${cy} L${cx},${cy + r} L${cx - r},${cy} Z`;
 const TRIANGLE = (cx: number, cy: number) => `M${cx - 4},${cy - 4} L${cx + 4},${cy - 4} L${cx},${cy + 3} Z`;
+/** ATLAS detections: a filled up-triangle, so it never reads as an (open, down) upper limit. */
+const TRIANGLE_UP = (cx: number, cy: number, r: number) => `M${cx},${cy - r} L${cx + r},${cy + r * 0.75} L${cx - r},${cy + r * 0.75} Z`;
 
 export function EventOpticalLightCurve({ curves, t0 }: { curves?: OpticalCurve[] | null; t0?: string | null }) {
   const optical = useMemo(() => (curves ?? []).filter((c) => SOURCES[c.source as Src]), [curves]);
@@ -138,6 +142,7 @@ export function EventOpticalLightCurve({ curves, t0 }: { curves?: OpticalCurve[]
     if (p.limit) return <path key={i} className={`${cls} lim`} d={TRIANGLE(cx, cy)} />;
     if (p.src === 'tns') return <path key={i} className={`${cls} filled gcn`} d={DIAMOND(cx, cy, 6)} />;
     if (p.src === 'fink_lsst') return <rect key={i} className={`${cls} filled`} x={cx - 3} y={cy - 3} width={6} height={6} />;
+    if (p.src === 'atlas') return <path key={i} className={`${cls} filled`} d={TRIANGLE_UP(cx, cy, 3.2)} />;
     return <circle key={i} className={`${cls} filled`} cx={cx} cy={cy} r={2.8} />;
   };
 
@@ -159,7 +164,8 @@ export function EventOpticalLightCurve({ curves, t0 }: { curves?: OpticalCurve[]
             {srcs.map((s) => (
               <span key={s}><svg width="12" height="12" aria-hidden="true">
                 {s === 'tns' ? <path className="filled" d={DIAMOND(6, 6, 5)} /> : s === 'fink_lsst'
-                  ? <rect className="filled" x="2.5" y="2.5" width="7" height="7" /> : <circle className="filled" cx="6" cy="6" r="3.5" />}
+                  ? <rect className="filled" x="2.5" y="2.5" width="7" height="7" /> : s === 'atlas'
+                  ? <path className="filled" d={TRIANGLE_UP(6, 6.5, 4)} /> : <circle className="filled" cx="6" cy="6" r="3.5" />}
               </svg>{SOURCES[s].label}</span>
             ))}
             {hasLimits && <span><svg width="12" height="12" aria-hidden="true"><path className="lim" d="M2,3 L10,3 L6,10 Z" /></svg>Upper limit (fainter than)</span>}
@@ -218,6 +224,7 @@ export function EventOpticalLightCurve({ curves, t0 }: { curves?: OpticalCurve[]
             <span key={c.source}>{i ? ' ' : ''}
               {c.source === 'tns' && <>Photometry and spectra from the <UrlLink href={c.url ?? 'https://www.wis-tns.org'} target="_blank" rel="noopener noreferrer">Transient Name Server</UrlLink> (IAU), as reported by the discovering and classifying groups.</>}
               {c.source === 'alerce_ztf' && <>ZTF photometry of <UrlLink href={c.url ?? 'https://alerce.online'} target="_blank" rel="noopener noreferrer">{c.sourceId ?? 'the object'}</UrlLink> via the ALeRCE broker (Förster et al. <UrlLink href="https://ui.adsabs.harvard.edu/abs/2021AJ....161..242F" target="_blank" rel="noopener noreferrer">2021</UrlLink>).</>}
+              {c.source === 'atlas' && <>ATLAS forced photometry at the position from the <UrlLink href="https://fallingstar-data.com/forcedphot/" target="_blank" rel="noopener noreferrer">ATLAS forced photometry server</UrlLink> (Tonry et al. <UrlLink href="https://ui.adsabs.harvard.edu/abs/2018PASP..130f4505T" target="_blank" rel="noopener noreferrer">2018</UrlLink>; Smith et al. <UrlLink href="https://ui.adsabs.harvard.edu/abs/2020PASP..132h5002S" target="_blank" rel="noopener noreferrer">2020</UrlLink>; Shingles et al. 2021); detections at S/N ≥ 3, otherwise 3σ limits.</>}
               {c.source === 'fink_lsst' && <>Rubin Observatory LSST photometry of <UrlLink href={c.url ?? 'https://lsst.fink-portal.org'} target="_blank" rel="noopener noreferrer">{c.sourceId ?? 'the object'}</UrlLink> via the Fink broker (Möller et al. <UrlLink href="https://ui.adsabs.harvard.edu/abs/2021MNRAS.501.3272M" target="_blank" rel="noopener noreferrer">2021</UrlLink>); difference-image flux shown as AB mag.</>}
             </span>
           ))}
