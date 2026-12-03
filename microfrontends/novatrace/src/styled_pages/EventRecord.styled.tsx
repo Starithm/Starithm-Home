@@ -1100,6 +1100,11 @@ const lcGroups = css`
   .g-ep { --c: var(--chart-2); }
   .g-xmm { --c: var(--chart-3); }
   .g-other { --c: ${line(0.7)}; }
+  /* Optical light curve (EventOpticalLightCurve): colour is the filter's wavelength, on the same validated hues. */
+  .b-blue { --c: var(--chart-2); }
+  .b-red { --c: var(--chart-3); }
+  .b-ir { --c: var(--chart-1); }
+  .b-white { --c: ${line(0.7)}; }
 `;
 
 export const LcChart = styled(Chart)`
