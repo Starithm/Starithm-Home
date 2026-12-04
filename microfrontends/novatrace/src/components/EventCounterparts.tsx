@@ -241,7 +241,9 @@ export function EventCounterparts({ data, position }: {
                   <React.Fragment key={c.objectId}>
                     <tr>
                       <td><Ext href={c.url}>{c.objectId}</Ext></td>
-                      <td><Muted>{survey(c.brokers)}</Muted></td>
+                      <td><Muted>{c.alerceUrl && c.brokers.includes('ALeRCE')
+                        ? <>{c.brokers.length > 1 ? `${survey(c.brokers.filter(b => b !== 'ALeRCE'))} · ` : ''}<Ext href={c.alerceUrl}>ALeRCE</Ext></>
+                        : survey(c.brokers)}</Muted></td>
                       <td>{c.separationArcsec == null ? '—' : `${c.separationArcsec.toFixed(0)}″`}</td>
                       <td>{since(c.dtTriggerMin)}</td>
                       <td>{mag(c.mag, c.magFilter)}</td>
@@ -279,7 +281,8 @@ export function EventCounterparts({ data, position }: {
         )}
 
         <Disclaimer>
-          Sources near the position from Lasair, ALeRCE, TNS and Fink, events matched by position and time, and
+          Sources near the position from Lasair, <Ext href="https://alerce.online">ALeRCE</Ext> (Förster et al. 2021, AJ 161, 242),
+          TNS and Fink, events matched by position and time, and
           known sources from existing catalogs (HEASARC). None is a confirmed counterpart; scores and
           optical classes are model-generated.
         </Disclaimer>
