@@ -24,6 +24,9 @@ export interface OpticalCandidate {
   objectId: string; brokers: string[]; url: string | null; ra?: number | null; dec?: number | null; separationArcsec: number | null;
   dtTriggerMin: number | null; mag: number | null; magFilter: string | null;
   finkClass: string | null; finkClassScore: number | null; sherlockClass: string | null; tnsClass: string | null;
+  /** ALeRCE (since 2026-12-04): top class of its light-curve classifier when it has run, else its stamp classifier. */
+  alerceClass?: string | null; alerceClassScore?: number | null; alerceClassifier?: string | null;
+  alerceUrl?: string | null; alerceOid?: string | null;
   llmConfidence: number | null; llmReason: string | null;
 }
 export interface RegionSource {
@@ -73,6 +76,7 @@ const survey = (brokers: string[]) => brokers.map(b => b.replace(/^Lasair-/, '')
 function candidateClass(c: OpticalCandidate): React.ReactNode {
   if (c.finkClass) return <>{c.finkClass}{c.finkClassScore != null && <Muted> {pct(c.finkClassScore)}</Muted>}</>;
   if (c.tnsClass) return <>TNS: {c.tnsClass}</>;
+  if (c.alerceClass) return <>ALeRCE: {c.alerceClass}{c.alerceClassScore != null && <Muted> {pct(c.alerceClassScore)}</Muted>}</>;
   if (c.sherlockClass) return <>Host: {c.sherlockClass}</>;
   return '—';
 }
@@ -109,7 +113,7 @@ function skyPoints(c: Counterparts): SkyPoint[] {
       key: `optical:${o.objectId}`, kind: 'optical', name: o.objectId, ra: o.ra, dec: o.dec, url: o.url,
       sepDeg: o.separationArcsec != null ? o.separationArcsec / 3600 : null,
       details: [['Survey', survey(o.brokers)], ['First seen', since(o.dtTriggerMin)], ['Mag', mag(o.mag, o.magFilter)],
-        ['Class', candidateClass(o)], ['Model score', o.llmConfidence == null ? null : pct(o.llmConfidence)], ['Model reason', o.llmReason]],
+        ['Class', candidateClass(o)], ['ALeRCE', o.alerceUrl ? <Ext href={o.alerceUrl}>{o.alerceOid ?? o.objectId}</Ext> : null], ['Model score', o.llmConfidence == null ? null : pct(o.llmConfidence)], ['Model reason', o.llmReason]],
     });
   }
   for (const r of c.optical?.region?.sources ?? []) {
@@ -275,7 +279,7 @@ export function EventCounterparts({ data, position }: {
         )}
 
         <Disclaimer>
-          Sources near the position from Lasair, TNS and Fink, events matched by position and time, and
+          Sources near the position from Lasair, ALeRCE, TNS and Fink, events matched by position and time, and
           known sources from existing catalogs (HEASARC). None is a confirmed counterpart; scores and
           optical classes are model-generated.
         </Disclaimer>
