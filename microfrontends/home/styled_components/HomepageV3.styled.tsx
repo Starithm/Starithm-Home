@@ -377,21 +377,44 @@ export const GraphNotes = styled.ul`
 
 
 /* ── the problem: three static blocks ── */
-export const ProblemGrid = styled.div`
-  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px;
-  @media (max-width: 860px) { grid-template-columns: 1fr; }
-  > div {
-    border: 1px solid ${line(0.12)}; border-radius: 16px; padding: 24px; background: ${BLACK};
-    display: flex; flex-direction: column; gap: 10px;
-  }
-  strong { ${serif}; font-size: 24px; line-height: 1.2; }
-  span { ${prose}; font-size: 14px; line-height: 1.65; color: ${line(0.66)}; }
+/* ── the assistant flow: steps on the left, a question and its cited answer on the right ── */
+export const FlowRow = styled.div`
+  display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); gap: 48px; align-items: center;
+  /* chat on the left, text on the right; on a phone the text comes first */
+  > :first-child { order: 1; } > :last-child { order: 2; }
+  @media (max-width: 900px) { grid-template-columns: 1fr; gap: 32px; > :first-child { order: 2; } > :last-child { order: 1; } }
 `;
-export const Resolve = styled.div`
-  text-align: center; ${serif}; font-size: 30px; line-height: 1.25;
-  em { ${serif}; color: ${LILAC}; font-style: normal; }
-  small { display: block; ${prose}; font-size: 14px; color: ${line(0.66)}; margin-top: 8px; }
-  @media (max-width: 760px) { font-size: 24px; }
+export const FlowSteps = styled.ol`
+  list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 16px;
+  li { display: flex; gap: 14px; align-items: flex-start; }
+  li > b { ${heading}; flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center;
+    font-size: 13px; color: ${LILAC}; border: 1px solid ${line(0.18)}; }
+  strong { display: block; ${heading}; font-size: 15px; color: ${PLATINUM}; margin-bottom: 3px; }
+  span { ${prose}; font-size: 14px; line-height: 1.6; color: ${line(0.7)}; }
+`;
+export const Chat = styled.div`
+  display: flex; flex-direction: column; gap: 14px; padding: 22px; border-radius: 18px;
+  background: ${BLACK}; border: 1px solid ${line(0.12)};
+  @media (max-width: 560px) { padding: 14px; }
+`;
+export const Bubble = styled.div<{ $you?: boolean }>`
+  display: flex; flex-direction: column; gap: 10px; padding: 16px 18px; border-radius: 14px;
+  font-family: var(--font-prose); font-size: 14.5px; line-height: 1.6; color: ${PLATINUM};
+  > span, li span { font-family: var(--font-prose); }
+  background: ${p => (p.$you ? RAISED : PANEL)}; border: 1px solid ${p => (p.$you ? line(0.16) : line(0.1))};
+  ${p => p.$you && css`align-self: flex-end; max-width: 88%;`}
+  small { font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0.08em; color: ${p => (p.$you ? line(0.6) : LILAC)}; }
+  ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+  li { padding-left: 12px; border-left: 2px solid ${line(0.14)}; }
+  li b { font-family: var(--font-mono); font-weight: 600; font-size: 13.5px; }
+  li span { color: ${line(0.72)}; }
+  .note { font-size: 12.5px; color: ${line(0.6)}; }
+`;
+export const Cite = styled.a`
+  display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 999px; white-space: nowrap;
+  font-family: var(--font-mono); font-size: 11px; color: ${LILAC} !important; text-decoration: none;
+  border: 1px solid ${line(0.18)};
+  &:hover, &:focus-visible { border-color: ${LILAC}; }
 `;
 
 

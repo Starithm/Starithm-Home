@@ -11,7 +11,7 @@ import {
   Hero, HeroRow, HeroCopy, H1, Lede, AskForm, VisuallyHidden, Chips,
   CardSlot, EventCard, CardHead, CardStats, CardRows, CardRow, CardFoot,
   Ticker, TickerLabel, TickerTrack, TickerRun, TickerDot,
-  HeadRow, ProblemGrid, Resolve,
+  HeadRow, FlowRow, FlowSteps, Chat, Bubble, Cite,
   DeckRow, DeckTitle, DeckBody,
   TabsRow, TabList, TabItem, TabProgress, ShowPanel, Preview, PreviewBox,
   Graph, GraphNotes,
@@ -44,13 +44,6 @@ const HERO_ROWS: [string, string, string][] = [
   ['T+4.0h', 'GCN 45715 · Swift-XRT position', 'position'],
   ['T+6.0h', 'GCN 45717 · optical afterglow, OSN 1.5 m', 'extracted'],
   ['T+1.3d', 'GCN 45740 · z = 3.51, CAHA 2.2 m', 'extracted'],
-];
-
-const SLIDES = [
-  { text: 'GCN delivers, then forgets.', sub: 'The notice is broadcast. Nothing links it to what came after.' },
-  { text: 'Brokers filter, then forget.', sub: 'Volume is reduced. History is not retained.' },
-  { text: 'Observatories publish later.', sub: 'The measurement lands in circular text, unlinked and unstructured.' },
-  { text: 'Starithm keeps the record.', sub: 'One page per event. Every value linked to the circular it came from.' },
 ];
 
 /* What it does, dealt as a deck. Each claim is live and backed (docs/homepage-redesign-brief.md). */
@@ -208,19 +201,59 @@ function JustIn() {
   );
 }
 
-function Problem() {
+/* The assistant flow (2026-12-04, replaces the "Problem" slides): a real question as a researcher would ask it
+   in their own assistant, and the answer Starithm's MCP server gave (search_position, checked 2026-12-04), each
+   value with its source. GRB 261007A = canonical sb26100701. */
+const FLOW_Q = 'What happened at RA 11.614, Dec −17.692 around 7 October 2026?';
+const FLOW_ANSWER: { what: string; detail: string; src: string; href: string }[] = [
+  { what: 'GRB 261007A', detail: 'SVOM gamma-ray burst, error circle covers the position', src: 'Starithm event record',
+    href: '/novatrace/events/sb26100701' },
+  { what: 'Einstein Probe X-ray detection', detail: 'the same burst, 52″ away', src: 'Starithm event record',
+    href: '/novatrace/events/sb26100701' },
+  { what: 'ZTF26abzxgsr · AT 2026aepi', detail: 'optical afterglow, 1.6″ away, first seen 22 min after the burst',
+    src: 'ALeRCE · GCN 45843', href: 'https://alerce.online/object/ZTF26abzxgsr' },
+  { what: 'z = 2.101', detail: 'redshift, VLT/X-shooter', src: 'GCN 45829', href: 'https://gcn.nasa.gov/circulars/45829' },
+];
+const FLOW_STEPS: [string, string][] = [
+  ['You ask', 'An event name, a sky position and time, or a question across many events, in Claude, ChatGPT or here.'],
+  ['Starithm looks it up', 'GCN notices and circulars, gravitational-wave sky maps, broker candidates and catalogues, in one record.'],
+  ['You get a cited answer', 'Every value links to the circular or source it came from. Uncertain values are marked as such.'],
+];
+const MCP_SETUP = '/blog/posts/starithm-mcp-server';
+
+function AssistantFlow() {
   return (
-    <Section $alt aria-label="The problem">
+    <Section $alt aria-labelledby="flow-h">
       <Wrap>
-        <Stack $gap={30}>
-          <ProblemGrid>
-            {SLIDES.slice(0, -1).map(x => <div key={x.text}><strong>{x.text}</strong><span>{x.sub}</span></div>)}
-          </ProblemGrid>
-          <Resolve>
-            <em>{SLIDES[SLIDES.length - 1].text}</em>
-            <small>{SLIDES[SLIDES.length - 1].sub}</small>
-          </Resolve>
-        </Stack>
+        <FlowRow>
+          <Chat aria-label="Example: a question and Starithm's answer">
+            <Bubble $you><small>YOU</small>{FLOW_Q}</Bubble>
+            <Bubble>
+              <small>STARITHM</small>
+              <span>One gamma-ray burst covers that position, seen in gamma rays, X-rays and optical:</span>
+              <ul>
+                {FLOW_ANSWER.map(x => (
+                  <li key={x.what}>
+                    <b>{x.what}</b> <span>{x.detail}</span>
+                    <Cite href={x.href} {...(x.href.startsWith('http') ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>{x.src}</Cite>
+                  </li>
+                ))}
+              </ul>
+              <span className="note">No gravitational-wave event covered it. Optical data credited to ALeRCE.</span>
+            </Bubble>
+          </Chat>
+          <Stack $gap={22}>
+            <Kicker>Ask from your assistant</Kicker>
+            <H2 id="flow-h">Ask the transient sky. Get answers you can cite.</H2>
+            <FlowSteps>
+              {FLOW_STEPS.map(([t, d], i) => <li key={t}><b>{i + 1}</b><div><strong>{t}</strong><span>{d}</span></div></li>)}
+            </FlowSteps>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
+              <PrimaryButton href={MCP_SETUP}>Use it in your assistant <span aria-hidden="true">→</span></PrimaryButton>
+              <GhostButton href={askHref(FLOW_Q)}>Try it here</GhostButton>
+            </div>
+          </Stack>
+        </FlowRow>
       </Wrap>
     </Section>
   );
@@ -475,10 +508,12 @@ export function Homepage() {
      signIn.sso() resolves with { error } rather than throwing, so check both that
      and the catch, falling back to the standard modal (which lists every enabled
      provider) rather than stranding the user. */
+  /* The early-researcher sign-in lands on the events page, not back here. */
+  const EVENTS_AFTER_SIGN_IN = `${window.location.origin}/novatrace/events`;
   const signInWith = async (strategy: string) => {
     setAuthError(null);
     if (!signIn) {
-      openModal();
+      openSignIn({ forceRedirectUrl: EVENTS_AFTER_SIGN_IN });
       return;
     }
     saveReturnUrl();
@@ -486,14 +521,14 @@ export function Homepage() {
     try {
       const { error } = await signIn.sso({
         strategy: strategy as never,
-        redirectUrl: window.location.href,
+        redirectUrl: EVENTS_AFTER_SIGN_IN,
         redirectCallbackUrl: `${window.location.origin}/sso-callback`,
       });
       if (error) throw error;
     } catch {
       setBusy(null);
       setAuthError('Could not open that provider — showing all sign-in options instead.');
-      openModal();
+      openSignIn({ forceRedirectUrl: EVENTS_AFTER_SIGN_IN });
     }
   };
 
@@ -535,7 +570,7 @@ export function Homepage() {
               </Stack>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
                 <PrimaryButton href="/novatrace/events">Open NovaTrace <span aria-hidden="true">→</span></PrimaryButton>
-                {!isSignedIn && <GhostButton href="#signin">Join early</GhostButton>}
+                {!isSignedIn && <GhostButton href="#signin">Become an early researcher</GhostButton>}
               </div>
               <Muted $size={11} style={{ display: 'flex', alignItems: 'center', gap: 9 }}>
                 <LiveDot />Live · new circulars are read within minutes of publication
@@ -548,7 +583,7 @@ export function Homepage() {
 
       <JustIn />
 
-      <Problem />
+      <AssistantFlow />
 
       <Section>
         <Wrap>
@@ -581,14 +616,17 @@ export function Homepage() {
         <Wrap>
           <SplitRow>
             <Stack $gap={25}>
-              <Kicker>Join early</Kicker>
-              <H2 $size={36}>The record is being written now.</H2>
+              <Kicker>Become an early research user</Kicker>
+              <H2 $size={36}>Starithm is new. Help shape it.</H2>
               <Muted $size={15} style={{ maxWidth: 440 }}>
-                Every new event starts its page the moment the first notice lands. Sign in to add what you saw,
-                or correct what we got wrong, while the record is still taking shape.
+                We fix things as fast as researchers find them. Sign in to follow events, add what you saw, correct
+                what we got wrong, and tell us what your work needs next.
               </Muted>
               {isSignedIn ? (
-                <Muted>You&rsquo;re signed in. Open any event to add an observation or a correction.</Muted>
+                <Stack $gap={12}>
+                  <Muted>You&rsquo;re signed in. Open any event to add an observation or a correction.</Muted>
+                  <div><PrimaryButton href="/novatrace/events">Go to events <span aria-hidden="true">→</span></PrimaryButton></div>
+                </Stack>
               ) : (
                 <>
                   <Providers>
@@ -602,7 +640,7 @@ export function Homepage() {
                   {authError && <ErrorNote role="alert" $color={TYPE_GRB}>{authError}</ErrorNote>}
                 </>
               )}
-              <Muted $size={11}>Read anything. Sign in to weigh in. Free.</Muted>
+              <Muted $size={11}>Read anything. Sign in to weigh in. Free.{!isSignedIn && ' After signing in you land on the events page.'}</Muted>
             </Stack>
             <div>
               <FormCard aria-hidden="true">
