@@ -167,10 +167,10 @@ export default function PositionPage() {
         )}
 
         {answer && !error && nCover === 0 && (
-          <S.Actions>
+          <S.Buttons>
             {before < 60 && <S.Secondary type="button" onClick={() => update({ before: 60 })}>Widen to −60 d</S.Secondary>}
             {before < 365 && <S.Secondary type="button" onClick={() => update({ before: 365 - Math.min(after, 1), after: Math.min(after, 1) })}>Widen to −1 year</S.Secondary>}
-          </S.Actions>
+          </S.Buttons>
         )}
 
         {covering.length > 0 && <>
@@ -179,7 +179,8 @@ export default function PositionPage() {
         </>}
 
         {coarse.length > 0 && (
-          <S.Coarse>
+          // Collapsed under well-localised events; open when they are all there is, so the page never looks empty.
+          <S.Coarse open={nCover === 0}>
             <summary>{coarse.length} event{coarse.length > 1 ? 's' : ''} with coarse localisations (error over {COARSE_DEG}°) also cover{coarse.length > 1 ? '' : 's'} it</summary>
             <S.List>{coarse.map((e) => <EventCard key={e.id} e={e} t={t} />)}</S.List>
           </S.Coarse>
