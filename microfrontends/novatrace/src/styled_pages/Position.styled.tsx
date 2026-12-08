@@ -144,3 +144,9 @@ export const Coarse = styled.details`
   summary { cursor: pointer; font-size: 13px; color: var(--text-muted); padding: 4px 0 10px; }
   summary:hover { color: var(--text-secondary); }
 `;
+
+export const Buttons = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+`;
