@@ -36,13 +36,16 @@ interface Answer {
 }
 
 const pad = (n: number, w = 2) => String(Math.floor(n)).padStart(w, '0');
+/** Sexagesimal from rounded units, so 59.996 s carries into the minutes (not "…:23:60.0"). */
 function hms(raDeg: number) {
-  const h = raDeg / 15, m = (h % 1) * 60, s = (m % 1) * 60;
-  return `${pad(h)}:${pad(m)}:${s.toFixed(2).padStart(5, '0')}`;
+  const cs = Math.round((raDeg / 15) * 360000) % (24 * 360000);   // hundredths of a second of time
+  const h = Math.floor(cs / 360000), m = Math.floor((cs % 360000) / 6000), sec = (cs % 6000) / 100;
+  return `${pad(h)}:${pad(m)}:${sec.toFixed(2).padStart(5, '0')}`;
 }
 function dms(decDeg: number) {
-  const a = Math.abs(decDeg), m = (a % 1) * 60, s = (m % 1) * 60;
-  return `${decDeg < 0 ? '−' : '+'}${pad(a)}:${pad(m)}:${s.toFixed(1).padStart(4, '0')}`;
+  const ds = Math.round(Math.abs(decDeg) * 36000);                 // tenths of an arcsecond
+  const d = Math.floor(ds / 36000), m = Math.floor((ds % 36000) / 600), sec = (ds % 600) / 10;
+  return `${decDeg < 0 ? '−' : '+'}${pad(d)}:${pad(m)}:${sec.toFixed(1).padStart(4, '0')}`;
 }
 const utc = (iso: string | null) => (iso ? `${iso.slice(0, 16).replace('T', ' ')} UTC` : 'time unknown');
 const day = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
@@ -136,8 +139,10 @@ export default function PositionPage() {
         </div>
 
         <S.Chips>
-          <S.Chip>{t ? `${source ? 'first detection' : 'time'} ${utc(new Date(t).toISOString())}` : 'no time given: the last days up to now'}</S.Chip>
-          <S.Chip>window −{before} d … +{after} d</S.Chip>
+          {t ? <>
+            <S.Chip>{source ? 'first detection' : 'time'} {utc(new Date(t).toISOString())}</S.Chip>
+            <S.Chip>window −{before} d … +{after} d</S.Chip>
+          </> : <S.Chip>the last {before} days, up to now</S.Chip>}
           <S.Chip>radius {r}″</S.Chip>
           <S.ChipButton type="button" onClick={() => setEditing((e) => !e)} aria-expanded={editing}>{editing ? 'close' : 'change'}</S.ChipButton>
         </S.Chips>
