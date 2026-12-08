@@ -10,6 +10,7 @@ import NotFound from '../../microfrontends/novatrace/src/pages/NotFound';
 import GoldSetPage from '../../microfrontends/novatrace/src/pages/GoldSetPage';
 import WatchPage from '../../microfrontends/novatrace/src/pages/WatchPage';
 import WatchUnsubscribePage from '../../microfrontends/novatrace/src/pages/WatchUnsubscribePage';
+import PositionPage from '../../microfrontends/novatrace/src/pages/PositionPage';
 
 const NovaTraceMicrofrontend: React.FC = () => {
   const location = useLocation();
@@ -43,6 +44,9 @@ const NovaTraceMicrofrontend: React.FC = () => {
         return <WatchPage />;
       case '/novatrace/watch/unsubscribe':
         return <WatchUnsubscribePage />;
+      // What Starithm holds at a sky position + time; ALeRCE's object explorer links here (?src=alerce&oid=…).
+      case '/novatrace/position':
+        return <PositionPage />;
       // /alerts was never an alerts page — it is an archive of GCN circulars. Redirect so
       // existing links and indexed URLs keep working.
       // The legacy alerts dashboard (removed 2026-11-25) lived at /alerts-legacy.
