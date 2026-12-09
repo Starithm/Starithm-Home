@@ -159,7 +159,8 @@ export function fetchCircular(key: string): Promise<any | null> {
 
 /** Lists NovaTrace builds itself, not circulars: an event's notice digest (NOTICES-<id>), its
  *  optical candidates (OPTICAL-<id>), its circulars' observations (OBSERVATIONS-<id>), a
- *  time window's events (EVENTS-window), and a catalogued source's other names (ALIASES-<name>). */
+ *  time window's events (EVENTS-window), a position search's events (EVENTS-position), and a
+ *  catalogued source's other names (ALIASES-<name>). */
 const isDigest = (key: string) => /^(NOTICES|OPTICAL|CATALOG|OBSERVATIONS|EVENTS|GRACEDB|ALIASES)-/.test(key);
 
 /** A catalogued source's names (ALIASES-<catalogue>-<name>): short, so the card and the citation show it whole. */
@@ -179,6 +180,8 @@ export function circularUrl(s: Pick<AskSource, 'key' | 'n' | 'url'>): string {
   // An event's notice digest and optical candidates (NOTICES-/OPTICAL-<canonical_id>) link to its event page.
   const eventDigest = s.key.match(/^(?:NOTICES|OPTICAL|CATALOG|OBSERVATIONS)-(.+)$/);
   if (eventDigest) return `/novatrace/events/${encodeURIComponent(eventDigest[1])}`;
+  // A position question's search links to the same search on the position page.
+  if (s.key === 'EVENTS-position' && s.url) return s.url.replace(/^https:\/\/starithm\.ai/, '');
   if (s.key.startsWith('EVENTS-')) return '/novatrace/events';
   if (s.key.startsWith('ATel-')) return `https://www.astronomerstelegram.org/?read=${s.key.slice(5)}`;
   return `https://gcn.nasa.gov/circulars/${s.key.replace(/^GCN-/, '')}`;
@@ -186,6 +189,7 @@ export function circularUrl(s: Pick<AskSource, 'key' | 'n' | 'url'>): string {
 
 /** The link text for a digest source: where circularUrl sends it. */
 export function digestLinkLabel(s: Pick<AskSource, 'key' | 'url'>): string {
+  if (s.key === 'EVENTS-position') return 'Position search →';
   if (s.key.startsWith('EVENTS-')) return 'All events →';
   if (s.key.startsWith('OPTICAL-') && s.url) return 'Nearest candidate →';
   if (s.key.startsWith('GRACEDB-')) return 'GraceDB →';
