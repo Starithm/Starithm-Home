@@ -4,7 +4,7 @@ import {
   TableWrap, Table, UrlLink, ShowMore, Disclaimer, ObsChart, ObsRow, AssumptionNote,
 } from '../styled_pages/EventRecord.styled';
 import {
-  gcnNo, shownObservations, observationsCoverage, fmtObservationValue, fmtSinceTrigger, fmtObservationUtc, fmtExposure,
+  gcnNo, shownObservations, observationsCoverage, fmtObservationValue, fmtSinceTrigger, fmtObservationUtcCell, isStacked, fmtExposure,
   fmtNormalised, fmtNormalisedAt, normAssumptions,
   REGIMES, type Observation, type Regime, type ObservationRow,
 } from '../utils/observations';
@@ -137,8 +137,14 @@ export function EventObservations({ circulars, t0, onOpenCircular }: {
                 <tbody>
                   {rows.map((o, i) => (
                     <ObsRow key={i} $limit={isLimit(o)} title={o.quote ?? undefined}>
-                      <td>{fmtSinceTrigger(o.time_since_trigger_s, o.time_since_trigger_end_s)}</td>
-                      <td style={{ whiteSpace: 'nowrap' }}>{fmtObservationUtc(t0, o.time_since_trigger_s)}</td>
+                      <td>
+                        {fmtSinceTrigger(o.time_since_trigger_s, o.time_since_trigger_end_s)}
+                        {isStacked(o) && (
+                          <span title="One value from all the data in this window combined (stacked), not a single observation."
+                            style={{ marginLeft: 6, fontSize: 11, color: 'var(--text-muted)', borderBottom: '1px dotted var(--line-control)', cursor: 'help' }}>stacked</span>
+                        )}
+                      </td>
+                      <td style={{ whiteSpace: 'nowrap' }}>{fmtObservationUtcCell(t0, o)}</td>
                       {filter === 'all' && <td>{REGIMES.find(r => r.id === o.regime)?.label}</td>}
                       <td>{o.band ?? '—'}</td>
                       <ValueCells o={o} normalised={normalised} />

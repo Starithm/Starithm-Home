@@ -27,6 +27,9 @@ export interface ObservationRow {
   time_since_trigger_s: number | null;
   /** End of the interval the value covers; 0 for a window ending at the trigger (archival limits, v8). */
   time_since_trigger_end_s?: number | null;
+  /** The copied time read as UTC by data-extraction (v9, ml/obstime.py): a window's start and end when it has dates. */
+  time_utc?: string | null;
+  time_end_utc?: string | null;
   time?: string | null;
   exposure_s?: number | null;
   analysis?: 'preliminary' | 'refined' | null;
@@ -242,10 +245,11 @@ function fmtSpan(a: number): string {
 }
 
 /** Seconds after trigger → "T+42 s", "T+3.2 h", "T+5.1 d". A window ending at the trigger (an archival
- *  Fermi-LAT limit: 18 years, 1 month, 1 day before a neutrino) → "18 yr before T0"; before it → "T−2.0 h". */
+ *  Fermi-LAT limit: 18 years, 1 month, 1 day before a neutrino) → "18 yr up to T0": one value from all the data in
+ *  that span, not a measurement 18 years ago ("18 yr before T0" read that way, 2026-12-09); before it → "T−2.0 h". */
 export function fmtSinceTrigger(s: number | null, end?: number | null): string {
   if (s == null) return '—';
-  if (s < 0 && end === 0) return `${-s >= 86400 && -s < 172800 ? '1 d' : fmtSpan(-s)} before T0`;
+  if (s < 0 && end === 0) return `${-s >= 86400 && -s < 172800 ? '1 d' : fmtSpan(-s)} up to T0`;
   if (s < 0) return `T−${fmtSpan(-s)}`;
   return `T+${fmtSpan(s)}`;
 }
@@ -256,6 +260,33 @@ export function fmtObservationUtc(t0: string | null | undefined, s: number | nul
   if (!t0 || s == null) return '—';
   const d = new Date(new Date(t0).getTime() + s * 1000);
   return Number.isNaN(d.getTime()) ? '—' : utcMinute(d);
+}
+
+/** A window's span in seconds when the value covers one (start and end known), else null. */
+export function observationWindowS(o: Pick<ObservationRow, 'time_since_trigger_s' | 'time_since_trigger_end_s' | 'time_utc' | 'time_end_utc'>): number | null {
+  const s = o.time_since_trigger_s, e = o.time_since_trigger_end_s;
+  if (s != null && e != null && e > s) return e - s;
+  if (o.time_utc && o.time_end_utc) {
+    const d = (Date.parse(o.time_end_utc) - Date.parse(o.time_utc)) / 1000;
+    return Number.isFinite(d) && d > 0 ? d : null;
+  }
+  return null;
+}
+
+/** Longer than a day: one value from all the data in the window combined ("stacked"), e.g. Fermi-LAT's 18-year limit. */
+export const isStacked = (o: Parameters<typeof observationWindowS>[0]) => (observationWindowS(o) ?? 0) > 86400;
+
+/** The UTC column: a window as "start → end" ("2008-08-04 06:54 → 2026-11-23 06:54"), else the single time. A row
+ *  with dates but no time from T0 (an absolute window) uses its own UTC times. */
+export function fmtObservationUtcCell(t0: string | null | undefined, o: Pick<ObservationRow, 'time_since_trigger_s' | 'time_since_trigger_end_s' | 'time_utc' | 'time_end_utc'>): string {
+  const s = o.time_since_trigger_s, e = o.time_since_trigger_end_s;
+  const day = (v: string) => { const d = new Date(v); return Number.isNaN(d.getTime()) ? null : utcMinute(d).replace(/ 00:00$/, ''); };
+  // A window's start: its own date when the circular wrote one ("2008-08-04 / T0"); "~18 years" before T0 as a number
+  // of seconds put it at 2008-11-22 (2026-12-09).
+  if (s != null && e != null && e > s) return `${(o.time_utc && day(o.time_utc)) || fmtObservationUtc(t0, s)} → ${fmtObservationUtc(t0, e)}`;
+  if (s != null) return fmtObservationUtc(t0, s);
+  if (o.time_utc && o.time_end_utc && day(o.time_utc) && day(o.time_end_utc)) return `${day(o.time_utc)} → ${day(o.time_end_utc)}`;
+  return o.time_utc && day(o.time_utc) ? day(o.time_utc)! : '—';
 }
 
 /** Exposure as reported: "300 s", "1.2 ks". */
