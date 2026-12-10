@@ -8,7 +8,7 @@
  */
 
 import { utcMinute } from '@shared/utils/time';
-import { sinceT0 } from './obsTime';
+import { contradictedLimits, eventTimes } from './obsTime';
 
 export interface ObservationRow {
   quantity: string | null;       // magnitude | flux | flux_density | count_rate | (prompt) duration | fluence | peak_flux | photon_index | epeak | …
@@ -41,6 +41,9 @@ export interface ObservationRow {
   source?: 'catalog' | null;
   catalog?: string | null;
   catalog_id?: string | null;
+  /** Set by eventObservations: a limit fainter than a detection at a comparable time, most likely the frame's depth
+   *  (utils/obsTime.ts contradictedLimits). */
+  contradicted?: boolean;
 }
 
 /** The event's own values from burst catalogues (NovaTrace scripts/main/enrich/gbm-catalog.ts). */
@@ -123,19 +126,24 @@ export interface Observation extends ObservationRow {
   regime: Regime;
 }
 
-interface CircularLike { alertKey: string; date: string; data?: { observations?: { rows?: ObservationRow[] } } }
+interface CircularLike { alertKey: string; date: string; data?: { raw?: unknown; observations?: { rows?: ObservationRow[] } } }
 
-/** `t0`: the record's t0. A row with an absolute time is measured from it (utils/obsTime.ts): circulars
- *  count "since trigger" from different triggers (GRB 261007A: up to ~4 min apart). */
+/** `t0`: the record's t0. Each row is measured from it (utils/obsTime.ts): from the row's UTC time, or from the
+ *  circular's figure moved off the trigger that circular counted from (GRB 261007A: ECLAIRs +133 s, EP +4,030 s).
+ *  Limits a detection contradicts are marked `contradicted`. */
 export function eventObservations(circulars: CircularLike[], t0: string | null = null): Observation[] {
   const out: Observation[] = [];
+  const raw = (c: CircularLike) => (typeof c.data?.raw === 'string' ? c.data.raw : (c.data?.raw as { content?: string } | undefined)?.content ?? '');
+  const time = eventTimes(t0, circulars.map(c => ({ alertKey: c.alertKey, raw: raw(c) })));
   for (const c of circulars) {
     for (const row of c.data?.observations?.rows ?? []) {
       if (row.value == null) continue;
-      const o = { ...row, time_since_trigger_s: sinceT0(row, t0).s };
+      const o = { ...row, time_since_trigger_s: time(row, c.alertKey).s };
       out.push({ ...o, alertKey: c.alertKey, date: c.date, regime: regimeOf(o.band, o.unit) });
     }
   }
+  const own = out.map(o => ({ quantity: isEventLight(o) ? o.quantity : null, kind: o.kind, value: o.value, s: o.time_since_trigger_s, band: o.band, object_name: o.object_name }));
+  for (const [i] of contradictedLimits(own)) out[i] = { ...out[i], contradicted: true };
   const t = (o: Observation) => o.time_since_trigger_s ?? Number.POSITIVE_INFINITY;
   return out.sort((a, b) => t(a) - t(b) || Date.parse(a.date) - Date.parse(b.date));
 }
