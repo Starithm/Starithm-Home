@@ -263,9 +263,13 @@ export function eventTimes(t0: string | null | undefined, circulars: Array<{ ale
 
 // ── Limits a detection contradicts ─────────────────────────────────────────────────────────
 
-/** A band's letter for same-band comparison: "SDSS r'", "r-SDSS", "VT_R", "Rc" → "r"; filterless and unknown → null. */
+/** A band's letter for same-band comparison: "SDSS r'", "r-SDSS", "VT_R", "Rc" → "r"; unfiltered / clear / C / CR /
+ *  L(uminance) count as r (CCDs peak near R: MASTER's C limits beside KAIT's "clear (roughly R)", GRB 261007A);
+ *  unknown → null. */
 function bandLetter(band: string | null | undefined): string | null {
-  const b = String(band ?? '').toLowerCase().replace(/sdss|pan-?starrs|ps1|ztf|vt_|-|_|'|′|\s/g, '');
+  const raw = String(band ?? '').trim().toLowerCase();
+  if (/^(?:c|cr|l|lum|luminance|clear|unfiltered|open|none)\b|^clear\b|unfiltered/.test(raw)) return 'r';
+  const b = raw.replace(/sdss|pan-?starrs|ps1|ztf|vt_|-|_|'|′|\s/g, '');
   const m = b.match(/^([ugrizyjhkbv])(?:c|s)?$/);
   return m ? m[1] : null;
 }

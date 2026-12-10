@@ -181,7 +181,8 @@ const MAX_SINCE_S = 365 * 86400;
 /** What the event page shows: the burst's own light, with plausible times. */
 export function shownObservations(circulars: CircularLike[], t0: string | null = null): { obs: Observation[]; hidden: number } {
   const rows = eventObservations(circulars, t0);
-  const own = rows.filter(o => isEventLight(o) && (o.time_since_trigger_s == null || o.time_since_trigger_s <= MAX_SINCE_S));
+  // A redshift is not an observation of the light: the page shows it under Redshift.
+  const own = rows.filter(o => isEventLight(o) && o.quantity !== 'redshift' && (o.time_since_trigger_s == null || o.time_since_trigger_s <= MAX_SINCE_S));
   // Hidden = other objects' light (hosts, field and comparison stars); burst properties have their own section.
   return { obs: own, hidden: rows.filter(o => !isEventLight(o) && o.object !== 'prompt').length };
 }
