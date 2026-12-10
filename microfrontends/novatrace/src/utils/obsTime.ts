@@ -228,7 +228,14 @@ const round1 = (x: number) => Math.round(x * 10) / 10;
 export function sinceT0(row: TimedRow, t0: string | null | undefined, ctx?: TimeContext | null): SinceT0 {
   const r = clockTime(row, t0, ctx);
   const exp = typeof row.exposure_s === 'number' && row.exposure_s > 0 ? row.exposure_s : null;
-  const sign = row.time_refers_to === 'start' ? 1 : row.time_refers_to === 'end' ? -1 : 0;
+  let sign = row.time_refers_to === 'start' ? 1 : row.time_refers_to === 'end' ? -1 : 0;
+  // A "mid" label can belong to the other column: MASTER tables give "Tmid-T0" (mid) beside "Date Time" (start), and
+  // v11 labelled the start clock time "mid" (GCN 28018: 18:12:39 = T+590 s, Tmid-T0 620, 60 s). When the clock time
+  // sits half an exposure before the stated time since trigger, it is the start.
+  if (sign === 0 && row.time_refers_to === 'mid' && exp != null && r.basis === 'utc' && r.reported != null && r.s != null) {
+    const d = r.reported - r.s;
+    if (Math.abs(d - exp / 2) <= Math.max(2, 0.1 * exp)) sign = 1;
+  }
   if (r.s == null || exp == null || sign === 0) return r;
   // Only a single instant moves: a range already gives its mid-point (utc), and a reported interval has its end.
   const instant = r.basis === 'utc' ? !/\s(?:to|until|-|–)\s/.test(String(row.time ?? '')) : row.time_since_trigger_end_s == null;
