@@ -15,6 +15,8 @@
 //    the trigger it names ("1.21 hr after the SVOM trigger") or, failing that, the trigger of the first
 //    circular it cites that announced one ("triggered by SVOM/ECLAIRs (Goto et al., GCN 45824)").
 //    Trigger times come from the event's circulars ("At 2026-10-07T05:42:03 UTC (T0), SVOM/ECLAIRs triggered").
+// 3. A start (or end) time of an exposure or stack moves to its middle by half the exposure, when extraction (v11)
+//    says which it is (time_refers_to) and gives the exposure.
 // Checked case by case on GRB 261007A (docs/research/extraction-cases.md, 2026-12-09).
 // Copy of NovaTrace novatrace_microservice/service/obs-time.ts (MCP, crawler page, Ask digest): keep in step.
 
@@ -206,6 +208,16 @@ export interface SinceT0 {
   basis: 'utc' | 'reported' | 'reported_shifted' | null;
   /** The trigger a shifted figure counted from, e.g. "SVOM/ECLAIRs 2026-10-07T05:42:03Z (GCN 45824)". */
   reference?: string;
+  /** Seconds added to reach the middle of the exposure: the row's time is its start (+) or end (−). */
+  mid_shift_s?: number;
+}
+
+/** A row's time fields that matter here. time_refers_to / exposure_s: extraction v11 (start, mid or end of the
+ *  exposure); a start or end time moves to the middle by half the exposure (WINTER 45832: a 15×120 s stack whose
+ *  start was used; the source faded 0.5 mag within it). */
+export interface TimedRow {
+  time?: string | null; time_since_trigger_s?: number | null; time_since_trigger_end_s?: number | null;
+  time_refers_to?: string | null; exposure_s?: number | null;
 }
 export interface TimeContext { triggers: Trigger[]; reference: Trigger | null }
 
@@ -213,7 +225,19 @@ const round1 = (x: number) => Math.round(x * 10) / 10;
 
 /** Seconds from the record's t0, from the row's absolute time when it has one; else as reported, moved to t0 when
  *  `ctx.reference` (the circular's trigger, from `referenceTrigger`) is known. */
-export function sinceT0(row: { time?: string | null; time_since_trigger_s?: number | null }, t0: string | null | undefined, ctx?: TimeContext | null): SinceT0 {
+export function sinceT0(row: TimedRow, t0: string | null | undefined, ctx?: TimeContext | null): SinceT0 {
+  const r = clockTime(row, t0, ctx);
+  const exp = typeof row.exposure_s === 'number' && row.exposure_s > 0 ? row.exposure_s : null;
+  const sign = row.time_refers_to === 'start' ? 1 : row.time_refers_to === 'end' ? -1 : 0;
+  if (r.s == null || exp == null || sign === 0) return r;
+  // Only a single instant moves: a range already gives its mid-point (utc), and a reported interval has its end.
+  const instant = r.basis === 'utc' ? !/\s(?:to|until|-|–)\s/.test(String(row.time ?? '')) : row.time_since_trigger_end_s == null;
+  if (!instant) return r;
+  const shift = sign * exp / 2;
+  return { ...r, s: round1(r.s + shift), mid_shift_s: shift };
+}
+
+function clockTime(row: TimedRow, t0: string | null | undefined, ctx?: TimeContext | null): SinceT0 {
   const reported = typeof row.time_since_trigger_s === 'number' ? row.time_since_trigger_s : null;
   const t0ms = t0 ? Date.parse(t0) : NaN;
   if (!Number.isFinite(t0ms)) return { s: reported, reported, basis: reported != null ? 'reported' : null };
@@ -248,7 +272,7 @@ export function eventTimes(t0: string | null | undefined, circulars: Array<{ ale
   const triggers = eventTriggers(circulars, t0);
   const raws = new Map(circulars.map((c) => [c.alertKey, c.raw ?? '']));
   const refs = new Map<string | null, Trigger | null>();
-  return (row: { time?: string | null; time_since_trigger_s?: number | null; quote?: string | null }, alertKey: string | null): SinceT0 => {
+  return (row: TimedRow & { quote?: string | null }, alertKey: string | null): SinceT0 => {
     const rowText = `${row.time ?? ''} ${row.quote ?? ''}`;
     // A row naming its own trigger gets it; otherwise the circular's (cached).
     let reference: Trigger | null;
