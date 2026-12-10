@@ -64,7 +64,7 @@ function Coverage({ obs, lanes, filter, onFilter }: {
 /** "As reported" beside "Normalised". Under the normalised value, in brackets, every assumption the
  *  conversion made; a row that cannot be converted (counts, colours, unknown band) repeats its value. */
 function ValueCells({ o, normalised }: { o: Observation; normalised: boolean }) {
-  const limit = isLimit(o) && <FieldHint>limit</FieldHint>;
+  const limit = isLimit(o) && <FieldHint title={o.contradicted ? 'A detection at a comparable time is brighter: most likely the frame\'s depth, not a limit on the source' : undefined}>{o.contradicted ? 'frame depth?' : 'limit'}</FieldHint>;
   const norm = fmtNormalised(o);
   const at = fmtNormalisedAt(o);
   const assumed = normAssumptions(o);
