@@ -101,6 +101,59 @@ export const Kicker = styled.span`
   color: ${VIOLET_D};
 `;
 
+export const KickerRow = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+`;
+
+/* "2.0 · December 2026": the roadmap's version, in the brand violet as an outlined pill. */
+export const VersionBadge = styled.span`
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border: 1px solid ${VIOLET_D};
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: ${PLATINUM};
+  background: ${line(0.04)};
+  font-variant-numeric: tabular-nums;
+`;
+
+/* What changed in this version: a short list between the masthead and the grid. */
+export const Changes = styled.section`
+  margin: 22px 0 6px;
+  padding: 16px 18px;
+  border: 1px solid ${RULE};
+  border-left: 2px solid ${VIOLET_D};
+  border-radius: 10px;
+  background: ${AHEAD_BG};
+`;
+
+export const ChangesTitle = styled.h2`
+  margin: 0 0 8px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: ${line(0.6)};
+`;
+
+export const ChangeList = styled.ul`
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: ${line(0.7)};
+  max-width: 90ch;
+`;
+
 export const Title = styled.h1`
   margin: 12px 0 0;
   font-size: clamp(28px, 4.4vw, 42px);
