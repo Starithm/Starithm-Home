@@ -32,6 +32,8 @@ export interface ObservationRow {
   time_end_utc?: string | null;
   time?: string | null;
   exposure_s?: number | null;
+  /** Extraction v11: whether `time` is the start, mid or end of the exposure; a start / end moves to the middle. */
+  time_refers_to?: 'start' | 'mid' | 'end' | null;
   analysis?: 'preliminary' | 'refined' | null;
   spectral_model?: 'power_law' | 'cutoff_power_law' | 'band' | 'blackbody' | 'other' | null;
   quote: string | null;
