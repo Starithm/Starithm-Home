@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { fetchPostList, Post } from '../lib/posts';
-import { AREAS, ROADMAP_ITEMS } from '../data/roadmap';
+import { AREAS, ROADMAP_ITEMS, ROADMAP_VERSION } from '../data/roadmap';
 import {
   BlogContainer,
   Page,
@@ -222,13 +222,14 @@ export default function BlogList() {
         <Featured to="/blog/roadmap" onMouseMove={tilt} onMouseLeave={untilt}>
           <FeaturedBody>
             <FeaturedKicker>
-              <FeaturedTag>Roadmap</FeaturedTag>
-              <FeaturedMeta>Mar 2026 · 2 min</FeaturedMeta>
+              <FeaturedTag>Roadmap {ROADMAP_VERSION.label}</FeaturedTag>
+              <FeaturedMeta>Dec 2026 · 3 min</FeaturedMeta>
             </FeaturedKicker>
-            <FeaturedTitle>Where the work stands</FeaturedTitle>
+            <FeaturedTitle>From alert archive to research assistant</FeaturedTitle>
             <FeaturedExcerpt>
-              {ROADMAP_ITEMS.length} steps across {AREAS.length} layers of the platform — what runs
-              today, what we are crossing into now, and the order the rest is built in.
+              {ROADMAP_ITEMS.length} steps across {AREAS.length} layers — what runs today, what we are
+              crossing into now, and the order the rest is built in, now led by answers, analysis and
+              your own workflow.
             </FeaturedExcerpt>
           </FeaturedBody>
           <FeaturedCta>Read →</FeaturedCta>

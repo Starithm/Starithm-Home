@@ -6,6 +6,8 @@ import {
   ROADMAP_ITEMS,
   STATUS_LABEL,
   STATUS_LEGEND,
+  ROADMAP_VERSION,
+  VERSION_CHANGES,
   type RoadmapItem as RoadmapItemType,
   type RoadmapStatus,
 } from '../data/roadmap';
@@ -15,7 +17,7 @@ import {
   Grid, Frontier, FrontierLabel, ColumnHead, ColumnLabel,
   Band, BandMeta, BandDepth, BandName, BandNote,
   Column, ColumnTag, Item, ItemHead, ItemGlyph, ItemTitle, ItemBody, Empty,
-  Footnote, STATUS_GLYPH,
+  Footnote, STATUS_GLYPH, KickerRow, VersionBadge, Changes, ChangesTitle, ChangeList,
 } from '../styled_components/RoadmapFrontier.styled';
 import { CONTACT_EMAIL } from '@shared/lib/contact';
 
@@ -25,7 +27,7 @@ export default function Roadmap() {
   const [open, setOpen] = useState<Set<string>>(new Set());
 
   useEffect(() => {
-    document.title = 'Roadmap — Where the work stands | Starithm';
+    document.title = `Roadmap ${ROADMAP_VERSION.label} — From alert archive to research assistant | Starithm`;
   }, []);
 
   const toggle = (id: string) =>
@@ -79,12 +81,19 @@ export default function Roadmap() {
         <Card>
           <Masthead>
             <div>
-              <Kicker>Starithm roadmap</Kicker>
-              <Title>Where the work stands</Title>
+              <KickerRow>
+                <Kicker>Starithm roadmap</Kicker>
+                <VersionBadge title={`Roadmap ${ROADMAP_VERSION.label}, ${ROADMAP_VERSION.date}`}>
+                  {ROADMAP_VERSION.label} · {ROADMAP_VERSION.date}
+                </VersionBadge>
+              </KickerRow>
+              <Title>From alert archive to research assistant</Title>
               <Lede>
-                Different layers of the platform, from raw alerts up to joint inference.
-                Everything left of the frontier runs today. Everything right of it is built
-                in the order each piece needs the one before it.
+                Starithm is becoming a research assistant for transient astronomy: ask about an event,
+                a position or a stretch of time and get answers traced to their Circular, then run the
+                analysis yourself. Six layers, from raw alerts up to your own workflow. Everything left
+                of the frontier runs today; everything right of it is built in the order each piece
+                needs the one before it.
               </Lede>
             </div>
             <Legend>
@@ -93,6 +102,13 @@ export default function Roadmap() {
               ))}
             </Legend>
           </Masthead>
+
+          <Changes>
+            <ChangesTitle>What changed in {ROADMAP_VERSION.label}</ChangesTitle>
+            <ChangeList>
+              {VERSION_CHANGES.map(c => <li key={c}>{c}</li>)}
+            </ChangeList>
+          </Changes>
 
           <Grid>
             <Frontier aria-hidden="true" />
