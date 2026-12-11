@@ -115,6 +115,11 @@ export default function AskPage() {
     // One free question per browser; the backend enforces it too, this just avoids a round trip.
     if (!isSignedIn && !initial.mock && anonAskedCount() >= 1 && state.phase !== 'idle') {
       setGate(q);
+      // The URL is where sign-in returns to: put the held question in it, or the page comes back
+      // with the previous question, asks that again, and what the visitor typed is lost.
+      const url = new URL(window.location.href);
+      url.searchParams.set('q', q);
+      window.history.replaceState(null, '', url);
       return;
     }
     abort.current?.abort();
