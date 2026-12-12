@@ -36,6 +36,7 @@ import { EventLightCurve, type LightCurve } from '../components/EventLightCurve'
 import { EventOpticalLightCurve, type OpticalCurve } from '../components/EventOpticalLightCurve';
 import { EventIceCat } from '../components/EventIceCat';
 import { EventBurstProperties } from '../components/EventBurstProperties';
+import { EventSourceProperties } from '../components/EventSourceProperties';
 import { EventKeyFacts } from '../components/EventKeyFacts';
 import { EventAsk } from '../components/EventAsk';
 import { SkyCutoutFigure } from '../components/SkyCutout';
@@ -726,6 +727,7 @@ function EventRecord({ canonicalId }: { canonicalId?: string }) {
           </RecordSection>}
 
           <EventBurstProperties circulars={event.circulars} catalogs={event.catalogValues} onOpenCircular={openCircular} />
+          <EventSourceProperties catalogs={event.catalogValues} />
 
           <EventLightCurve curves={event.lightCurves} circulars={event.circulars} t0={event.t0} onOpenCircular={openCircular} />
 
