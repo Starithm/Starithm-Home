@@ -11,7 +11,7 @@
  * show trigger time and position always, the rest when reported.
  */
 import { burstProperties, CATALOG_LABEL, fmtNormalised, fmtObservationValue, type CatalogValues, type Observation, type ObservationRow } from './observations';
-import type { RedshiftReport } from './redshift';
+import type { RedshiftReport, RuledOutValue } from './redshift';
 import { utcSecond } from '@shared/utils/time';
 
 export interface KeyFact {
@@ -37,6 +37,8 @@ export interface Energetics {
   eiso: { value: number; log10: number; alertKey: string; instrument: string | null; assumedRedshift: number | null } | null;
   redshift: { value: number; kind: string; alertKey: string; instrument: string | null; method: string | null; tentative?: boolean | null } | null;
   epeakRest: { value: number; alertKey: string; instrument: string | null; derived?: string } | null;
+  /** Values set aside: not the event's (a ruled-out candidate's host redshift, an E_iso computed at it). */
+  ruledOut?: RuledOutValue[];
 }
 
 interface CircularLike { alertKey: string; date: string; data?: { observations?: { rows?: ObservationRow[] } } }
@@ -91,11 +93,16 @@ export function keyFacts({ circulars, catalogs, position, redshifts, energetics,
   else if (sky) facts.push(missing('position', 'Position (J2000)', true));
 
   const z = energetics?.redshift;
+  const zRuledOut = (energetics?.ruledOut ?? []).filter((r) => !r.quantity || r.quantity === 'redshift');
   if (z) {
     const value = `${z.kind === 'upper_limit' ? '< ' : z.kind === 'lower_limit' ? '> ' : ''}${z.value}${z.tentative ? ' (tentative)' : ''}`;
     facts.push({ id: 'redshift', label: 'Redshift', value, by: z.method === 'spectroscopic' ? 'spectroscopic' : z.method === 'photometric' ? 'photometric' : null, alertKey: z.alertKey });
   } else if (redshifts.length) {
     facts.push({ id: 'redshift', label: 'Redshift', value: redshifts[0].display, alertKey: redshifts[0].alertKey, more: redshifts.length - 1 });
+  } else if (zRuledOut.length) {
+    // Every reported value was set aside (GRB 260607A: 0.126 and 0.111 are the host of AT2026ong, ruled out in GCN 44876).
+    const last = zRuledOut[zRuledOut.length - 1];
+    facts.push({ id: 'redshift', label: 'Redshift', value: `none: ${[...new Set(zRuledOut.map((r) => r.value))].join(', ')} ruled out`, by: last.reason, alertKey: last.alertKey });
   } else if (grb) {
     facts.push(missing('redshift', 'Redshift'));
   }
