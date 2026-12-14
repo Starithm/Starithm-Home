@@ -27,7 +27,7 @@ import {
   MetaLine, TableHead, Disclaimer, SIGNIFICANCE, LocBlock, LocRow, LocStar,
   RedshiftPill, RedshiftNote, TriggerCards, TriggerName,
 } from '../styled_pages/EventRecord.styled';
-import { eventRedshifts, needsLabel, readRedshift } from '../utils/redshift';
+import { eventRedshifts, needsLabel, readRedshift, withoutRuledOut } from '../utils/redshift';
 import { EventCounterparts, counterpartsCount, hasCounterparts, type Counterparts } from '../components/EventCounterparts';
 import { eventLocalisations, bestLocalisation, instrumentsSeen, type Localisation, type PositionRow, type PositionSource } from '../utils/localisations';
 import { RecordSection, SectionToggle, SectionsProvider, useSections } from '../components/RecordSection';
@@ -435,8 +435,9 @@ function EventRecord({ canonicalId }: { canonicalId?: string }) {
   );
 
   /* Redshift is not an event field — it only ever arrives through a Circular.
-     More than one entry means the circulars disagree. */
-  const redshifts = useMemo(() => eventRedshifts(event?.circulars || []), [event]);
+     More than one entry means the circulars disagree. Values the event engine ruled out (a rejected
+     candidate's host, energetics.ruledOut) are not the event's and are left out. */
+  const redshifts = useMemo(() => withoutRuledOut(eventRedshifts(event?.circulars || []), event?.energetics?.ruledOut), [event]);
 
   const circulars = useMemo(() => {
     if (!event) return [];

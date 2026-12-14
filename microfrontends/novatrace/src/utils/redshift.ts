@@ -104,3 +104,15 @@ export function eventRedshifts(
     (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime(),
   );
 }
+
+/** A value the event engine set aside (energetics.ruledOut, NovaTrace event_engine/lib/claims.ts): e.g. the host
+ *  redshift of a candidate the authors later ruled out (GRB 260607A: 0.111 is SN 2026ong's host, GCN 44876).
+ *  `quantity` is absent for a redshift, "eiso" for an E_iso computed at one. */
+export interface RuledOutValue { value: number; alertKey: string; reason: string; quantity?: string }
+
+/** The circulars' redshift reports without the ones the event engine ruled out (same circular, same value). */
+export function withoutRuledOut(reports: RedshiftReport[], ruledOut: RuledOutValue[] | null | undefined): RedshiftReport[] {
+  const out = (ruledOut ?? []).filter((r) => !r.quantity || r.quantity === 'redshift');
+  if (!out.length) return reports;
+  return reports.filter((r) => r.value == null || !out.some((x) => x.alertKey === r.alertKey && Math.abs(x.value - r.value!) < 1e-9));
+}
