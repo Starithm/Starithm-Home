@@ -52,7 +52,7 @@ export default function CircularArchive() {
   const [filters, setFilters] = useState<ArchiveFilters>(EMPTY_FILTERS);
   const [page, setPage] = useState(0);
   const [openId, setOpenId] = useState<number | null>(null);
-  const [view, setView] = useState<'parsed' | 'all' | 'raw'>('parsed');
+  const [view, setView] = useState<'parsed' | 'raw'>('parsed');
   const perPage = PER_PAGE_DEFAULT;
 
   const set = <K extends keyof ArchiveFilters>(k: K, v: ArchiveFilters[K]) => {
