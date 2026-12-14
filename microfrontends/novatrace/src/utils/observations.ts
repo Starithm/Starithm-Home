@@ -43,6 +43,8 @@ export interface ObservationRow {
   source?: 'catalog' | null;
   catalog?: string | null;
   catalog_id?: string | null;
+  /** The catalogue's own page for this entry, when the loader stored one (GWTC: GWOSC's versioned event page). */
+  catalog_url?: string | null;
   /** Set by eventObservations: a limit fainter than a detection at a comparable time, most likely the frame's depth
    *  (utils/obsTime.ts contradictedLimits). */
   contradicted?: boolean;
@@ -54,7 +56,7 @@ export interface CatalogValues { catalog: string; catalogId: string; matchedBy: 
 /** "GCN-46098" → "46098": the number shown next to a value's source circular. */
 export const gcnNo = (k: string) => k.replace(/^GCN-/, '');
 
-export const CATALOG_LABEL: Record<string, string> = { fermigbrst: 'GBM catalogue', swift_grb_table: 'Swift GRB table' };
+export const CATALOG_LABEL: Record<string, string> = { fermigbrst: 'GBM catalogue', swift_grb_table: 'Swift GRB table', gwtc: 'GWTC (GWOSC)', icecat: 'IceCat-1' };
 
 /** The catalogue's own page for the entry: GBM's per-burst data directory ("GRB261017670" → bn261017670),
  *  the Swift GRB table's page for the burst ("261017A"). */
@@ -62,6 +64,9 @@ export function catalogUrl(o: ObservationRow): string | null {
   if (o.catalog === 'swift_grb_table' && o.catalog_id) {
     return `https://swift.gsfc.nasa.gov/archive/grb_table/fullview/${o.catalog_id}/`;
   }
+  // A stored page (GWTC: GWOSC's event page); IceCat-1's dataset (no per-alert page).
+  if (o.catalog_url) return o.catalog_url;
+  if (o.catalog === 'icecat') return 'https://doi.org/10.7910/DVN/SCRUCD';
   if (o.catalog === 'fermigbrst' && o.catalog_id?.startsWith('GRB')) {
     const bn = o.catalog_id.slice(3);
     return `https://heasarc.gsfc.nasa.gov/FTP/fermi/data/gbm/bursts/20${bn.slice(0, 2)}/bn${bn}/`;
