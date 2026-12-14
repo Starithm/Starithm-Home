@@ -12,6 +12,7 @@ import {
   TableWrap, MiniTable,
 } from '../styled_components/CircularDetailModal.styled';
 import { utcMinute } from '@shared/utils/time';
+import { ExtractedDataTree } from './ExtractedDataTree';
 
 /**
  * Circular detail popup.
@@ -104,8 +105,8 @@ interface Props {
   onStep: (dir: -1 | 1) => void;
   canPrev: boolean;
   canNext: boolean;
-  view: 'parsed' | 'raw';
-  onViewChange: (v: 'parsed' | 'raw') => void;
+  view: 'parsed' | 'all' | 'raw';
+  onViewChange: (v: 'parsed' | 'all' | 'raw') => void;
   showPlots?: boolean;
 }
 
@@ -174,6 +175,9 @@ export function CircularDetailModal({
               <ToggleButton $active={view === 'parsed'} onClick={() => onViewChange('parsed')}>
                 Measurements
               </ToggleButton>
+              <ToggleButton $active={view === 'all'} onClick={() => onViewChange('all')}>
+                All extracted
+              </ToggleButton>
               <ToggleButton $active={view === 'raw'} onClick={() => onViewChange('raw')}>
                 Raw text
               </ToggleButton>
@@ -188,6 +192,8 @@ export function CircularDetailModal({
                   </KvRow>
                 ))}
               </div>
+            ) : view === 'all' ? (
+              <ExtractedDataTree data={alert?.data} />
             ) : (
               <RawPre>{raw || 'No raw text stored for this circular.'}</RawPre>
             )}
