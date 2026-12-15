@@ -160,8 +160,8 @@ export function fetchCircular(key: string): Promise<any | null> {
 /** Lists NovaTrace builds itself, not circulars: an event's notice digest (NOTICES-<id>), its
  *  optical candidates (OPTICAL-<id>), its circulars' observations (OBSERVATIONS-<id>), a
  *  time window's events (EVENTS-window), a position search's events (EVENTS-position), and a
- *  catalogued source's other names (ALIASES-<name>). */
-const isDigest = (key: string) => /^(NOTICES|OPTICAL|CATALOG|OBSERVATIONS|EVENTS|GRACEDB|ALIASES)-/.test(key);
+ *  catalogued source's other names (ALIASES-<name>), and a paper an all-time record cites (PAPER-<arXiv id>). */
+const isDigest = (key: string) => /^(NOTICES|OPTICAL|CATALOG|OBSERVATIONS|EVENTS|GRACEDB|ALIASES|PAPER)-/.test(key);
 
 /** A catalogued source's names (ALIASES-<catalogue>-<name>): short, so the card and the citation show it whole. */
 export const isCatalogEntry = (key: string) => key.startsWith('ALIASES-');
@@ -175,6 +175,8 @@ export function circularUrl(s: Pick<AskSource, 'key' | 'n' | 'url'>): string {
   if (s.key.startsWith('OPTICAL-') && s.url) return s.url;
   // A GraceDB record (a superevent NovaTrace holds nothing about) links to its GraceDB page.
   if (s.key.startsWith('GRACEDB-') && s.url) return s.url;
+  // A paper an all-time record cites links to its arXiv page.
+  if (s.key.startsWith('PAPER-')) return s.url ?? `https://arxiv.org/abs/${s.key.slice(6)}`;
   // A catalogued source's names link to its catalogue's page (4FGL, X-ray binaries, magnetars).
   if (s.key.startsWith('ALIASES-')) return s.url ?? 'https://fermi.gsfc.nasa.gov/ssc/data/access/lat/14yr_catalog/';
   // An event's notice digest and optical candidates (NOTICES-/OPTICAL-<canonical_id>) link to its event page.
@@ -194,6 +196,7 @@ export function digestLinkLabel(s: Pick<AskSource, 'key' | 'url'>): string {
   if (s.key.startsWith('OPTICAL-') && s.url) return 'Nearest candidate →';
   if (s.key.startsWith('GRACEDB-')) return 'GraceDB →';
   if (s.key.startsWith('ALIASES-')) return 'Catalogue →';
+  if (s.key.startsWith('PAPER-')) return 'Paper (arXiv) →';
   return 'Event page →';
 }
 
@@ -216,6 +219,8 @@ export function sourceLabel(s: Pick<AskSource, 'key' | 'n'>): string {
   if (s.key.startsWith('OBSERVATIONS-')) return 'Observations';
   if (s.key.startsWith('EVENTS-')) return 'Events';
   if (s.key.startsWith('GRACEDB-')) return 'GraceDB';
+  // A paper: its first author and year ('Tanvir 2009').
+  if (s.key.startsWith('PAPER-')) return s.n || 'Paper';
   // The catalogue's short name ('4FGL', 'HMXB', 'Magnetar'); older backends sent 'aliases' for 4FGL.
   if (s.key.startsWith('ALIASES-')) return s.n && s.n !== 'aliases' ? s.n : '4FGL';
   if (s.key.startsWith('ATel-')) return `ATel ${s.key.slice(5)}`;
