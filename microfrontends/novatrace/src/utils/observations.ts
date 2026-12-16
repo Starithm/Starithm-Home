@@ -56,7 +56,12 @@ export interface CatalogValues { catalog: string; catalogId: string; matchedBy: 
 /** "GCN-46098" → "46098": the number shown next to a value's source circular. */
 export const gcnNo = (k: string) => k.replace(/^GCN-/, '');
 
-export const CATALOG_LABEL: Record<string, string> = { fermigbrst: 'GBM catalogue', swift_grb_table: 'Swift GRB table', gwtc: 'GWTC (GWOSC)', icecat: 'IceCat-1' };
+export const CATALOG_LABEL: Record<string, string> = {
+  fermigbrst: 'GBM catalogue', swift_grb_table: 'Swift GRB table', gwtc: 'GWTC (GWOSC)', icecat: 'IceCat-1',
+  // The published Konus-Wind catalogues (NovaTrace enrich step konus-wind); each value's quote names the paper.
+  kw_z_trig: 'Konus-Wind catalogue (Tsvetkova+ 2017)', kw_z_waiting: 'Konus-Wind catalogue (Tsvetkova+ 2021)',
+  kw_sgrb2: 'Konus-Wind short GRBs (Svinkin+ 2016)', kw_sgrb3: 'Konus-Wind short GRBs (Lysenko+ 2025)',
+};
 
 /** The catalogue's own page for the entry: GBM's per-burst data directory ("GRB261017670" → bn261017670),
  *  the Swift GRB table's page for the burst ("261017A"). */
