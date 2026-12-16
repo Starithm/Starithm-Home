@@ -352,6 +352,15 @@ export default function AskPage() {
               {state.phase === 'done' && (
                 <S.SectionNote>Every sentence cites its circulars; uncited claims are removed before the answer is shown.</S.SectionNote>
               )}
+              {state.phase === 'done' && (
+                // Where answers come from, said once on every answer, so "what are your sources?" is answered by the page.
+                // Keep in step with novatrace_microservice/service/ask-about.ts.
+                <S.SectionNote>
+                  Evren answers only from Starithm's records: GCN Notices, GCN Circulars and ATels, with values from the
+                  Swift GRB table, the Fermi GBM burst catalogue, GWTC and IceCat-1. It does not search the open web, and
+                  results published only in papers are not included yet (we are working on this).
+                </S.SectionNote>
+              )}
             </S.MobileOnly>
           )}
 
