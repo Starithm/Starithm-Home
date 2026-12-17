@@ -370,7 +370,7 @@ export default function AskPage() {
             // Below the summary on desktop; on mobile, shown on both the Answer and Events tabs.
             <S.MobileOnly $show={tab === 'answer' || tab === 'events'}>
               {state.event && <FactSheet event={state.event} />}
-              {state.event && !!state.photometry?.length && <AskAfterglow points={state.photometry} onOpen={setOpenKey} />}
+              {state.event && !!state.photometry?.length && <AskAfterglow points={state.photometry} kind={state.event.kind} onOpen={setOpenKey} />}
               {!state.event && citedEvents && <EventsInvolved events={citedEvents} />}
             </S.MobileOnly>
           )}

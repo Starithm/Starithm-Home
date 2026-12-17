@@ -384,7 +384,64 @@
      "noticeCount": "0",
      "hasSkymap": false,
      "hasOptical": false
-    }
+    },
+    "photometry": [
+     {
+      "dtS": 5457.6,
+      "mag": 22.1,
+      "err": 0.2,
+      "limit": false,
+      "band": "VT_R",
+      "lambdaNm": 825,
+      "family": "ir",
+      "reported": null,
+      "telescope": "SVOM/VT",
+      "circular": "GCN-38852",
+      "objectName": null
+     },
+     {
+      "dtS": 14320.800000000001,
+      "mag": 23,
+      "err": null,
+      "limit": true,
+      "band": "VT_R",
+      "lambdaNm": 825,
+      "family": "ir",
+      "reported": null,
+      "telescope": "SVOM/VT",
+      "circular": "GCN-38852",
+      "objectName": null
+     },
+     {
+      "dtS": 81792,
+      "mag": 22.1,
+      "err": null,
+      "limit": true,
+      "band": "z",
+      "lambdaNm": 893,
+      "family": "ir",
+      "reported": null,
+      "telescope": "NOT",
+      "circular": "GCN-38862",
+      "objectName": null
+     },
+     {
+      "dtS": 102468,
+      "mag": 22.41,
+      "err": null,
+      "limit": true,
+      "band": "w1",
+      "lambdaNm": 260,
+      "family": "blue",
+      "reported": {
+       "value": 20.9,
+       "system": "Vega"
+      },
+      "telescope": "Swift",
+      "circular": "GCN-38866",
+      "objectName": null
+     }
+    ]
    }
   },
   {

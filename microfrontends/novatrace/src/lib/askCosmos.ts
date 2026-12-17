@@ -35,6 +35,7 @@ export interface PhotometryPoint {
   band: string | null; lambdaNm: number | null; family: 'blue' | 'red' | 'ir' | 'white';
   reported: { value: number; system: string | null } | null;
   telescope: string | null; circular: string;
+  objectName?: string | null;
 }
 export interface AnswerSentence { text: string; cites: string[]; absence: boolean }
 
