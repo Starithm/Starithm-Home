@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import styled from 'styled-components';
 import { thinScrollbar } from '@shared/components/ui/primitives';
-import { type AskSource, circularUrl, digestLinkLabel, isCatalogEntry, linkTarget, opensInPopup, sourceLabel } from '@novatrace/lib/askCosmos';
+import { type AskSource, baseKey, circularUrl, digestLinkLabel, isCatalogEntry, linkTarget, opensInPopup, sourceLabel } from '@novatrace/lib/askCosmos';
 import { Link, Mono, SectionLabel } from '@novatrace/styled_pages/AskPage.styled';
 
 /* The source rail: every circular retrieved, as a filterable vertical list (not a carousel:
@@ -68,8 +68,8 @@ export default function AskSources({ sources, countText, hoverKey, onHover, onOp
           <SourceCard key={s.key} $archive={s.archive} $active={hoverKey === s.key} $clickable={opensInPopup(s.key)}
             onMouseEnter={() => onHover(s.key)} onMouseLeave={() => onHover(null)}
             role={opensInPopup(s.key) ? 'button' : undefined} tabIndex={opensInPopup(s.key) ? 0 : undefined}
-            onClick={() => opensInPopup(s.key) && onOpen(s.key)}
-            onKeyDown={(e) => { if (opensInPopup(s.key) && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); onOpen(s.key); } }}>
+            onClick={() => opensInPopup(s.key) && onOpen(baseKey(s.key))}
+            onKeyDown={(e) => { if (opensInPopup(s.key) && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); onOpen(baseKey(s.key)); } }}>
             <CardTop>
               <Mono style={{ color: 'var(--accent-text)', fontWeight: 500 }}>
                 {sourceLabel(s)}
