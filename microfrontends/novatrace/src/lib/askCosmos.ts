@@ -161,13 +161,17 @@ export function fetchCircular(key: string): Promise<any | null> {
  *  optical candidates (OPTICAL-<id>), its circulars' observations (OBSERVATIONS-<id>), a
  *  time window's events (EVENTS-window), a position search's events (EVENTS-position), and a
  *  catalogued source's other names (ALIASES-<name>), and a paper an all-time record cites (PAPER-<arXiv id>). */
-const isDigest = (key: string) => /^(NOTICES|OPTICAL|CATALOG|OBSERVATIONS|EVENTS|GRACEDB|ALIASES|PAPER)-/.test(key);
+// The planner (Ask Evren's tool loop) also cites EVENT-<id> (an event's record) and TOOL-<tool>; neither is a circular.
+const isDigest = (key: string) => /^(NOTICES|OPTICAL|CATALOG|OBSERVATIONS|EVENTS|EVENT|TOOL|GRACEDB|ALIASES|PAPER)-/.test(key);
+
+/** A key without the "#2" a repeated source gets (two values from one circular stay two cards). */
+export const baseKey = (key: string) => key.replace(/#\d+$/, '');
 
 /** A catalogued source's names (ALIASES-<catalogue>-<name>): short, so the card and the citation show it whole. */
 export const isCatalogEntry = (key: string) => key.startsWith('ALIASES-');
 
 /** Whether a source opens in the popup. Circulars do; digests link to pages instead. */
-export const opensInPopup = (key: string) => !isDigest(key);
+export const opensInPopup = (key: string) => !isDigest(baseKey(key));
 
 /** Where a circular lives: extracted ones open their event page, the rest open on GCN / ATel. */
 export function circularUrl(s: Pick<AskSource, 'key' | 'n' | 'url'>): string {
@@ -180,19 +184,19 @@ export function circularUrl(s: Pick<AskSource, 'key' | 'n' | 'url'>): string {
   // A catalogued source's names link to its catalogue's page (4FGL, X-ray binaries, magnetars).
   if (s.key.startsWith('ALIASES-')) return s.url ?? 'https://fermi.gsfc.nasa.gov/ssc/data/access/lat/14yr_catalog/';
   // An event's notice digest and optical candidates (NOTICES-/OPTICAL-<canonical_id>) link to its event page.
-  const eventDigest = s.key.match(/^(?:NOTICES|OPTICAL|CATALOG|OBSERVATIONS)-(.+)$/);
+  const eventDigest = baseKey(s.key).match(/^(?:NOTICES|OPTICAL|CATALOG|OBSERVATIONS|EVENT)-(.+)$/);
   if (eventDigest) return `/novatrace/events/${encodeURIComponent(eventDigest[1])}`;
   // A position question's search links to the same search on the position page.
   if (s.key === 'EVENTS-position' && s.url) return s.url.replace(/^https:\/\/starithm\.ai/, '');
-  if (s.key.startsWith('EVENTS-')) return '/novatrace/events';
+  if (s.key.startsWith('EVENTS-') || s.key.startsWith('TOOL-')) return '/novatrace/events';
   if (s.key.startsWith('ATel-')) return `https://www.astronomerstelegram.org/?read=${s.key.slice(5)}`;
-  return `https://gcn.nasa.gov/circulars/${s.key.replace(/^GCN-/, '')}`;
+  return `https://gcn.nasa.gov/circulars/${baseKey(s.key).replace(/^GCN-/, '')}`;
 }
 
 /** The link text for a digest source: where circularUrl sends it. */
 export function digestLinkLabel(s: Pick<AskSource, 'key' | 'url'>): string {
   if (s.key === 'EVENTS-position') return 'Position search →';
-  if (s.key.startsWith('EVENTS-')) return 'All events →';
+  if (s.key.startsWith('EVENTS-') || s.key.startsWith('TOOL-')) return 'All events →';
   if (s.key.startsWith('OPTICAL-') && s.url) return 'Nearest candidate →';
   if (s.key.startsWith('GRACEDB-')) return 'GraceDB →';
   if (s.key.startsWith('ALIASES-')) return 'Catalogue →';
@@ -217,6 +221,8 @@ export function sourceLabel(s: Pick<AskSource, 'key' | 'n'>): string {
   if (s.key.startsWith('OPTICAL-')) return 'Optical';
   if (s.key.startsWith('CATALOG-')) return 'Catalogs';
   if (s.key.startsWith('OBSERVATIONS-')) return 'Observations';
+  if (s.key.startsWith('EVENT-')) return 'Event';
+  if (s.key.startsWith('TOOL-')) return 'Search';
   if (s.key.startsWith('EVENTS-')) return 'Events';
   if (s.key.startsWith('GRACEDB-')) return 'GraceDB';
   // A paper: its first author and year ('Tanvir 2009').

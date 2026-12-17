@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { type AnswerSentence, type AskSource, circularUrl, digestLinkLabel, isCatalogEntry, linkTarget, opensInPopup, sourceLabel } from '@novatrace/lib/askCosmos';
+import { type AnswerSentence, type AskSource, baseKey, circularUrl, digestLinkLabel, isCatalogEntry, linkTarget, opensInPopup, sourceLabel } from '@novatrace/lib/askCosmos';
 import {
   CiteCard, CiteChip, CiteWrap, Link, Mono, Sentence, SummaryText,
 } from '@novatrace/styled_pages/AskPage.styled';
@@ -41,7 +41,7 @@ function Cite({ sourceKey, source, first, active, onHover, onOpen }: {
 }) {
   const popup = opensInPopup(sourceKey);
   // Circulars open in the popup; the notice digest links to its event page.
-  const openPopup = (e: React.MouseEvent) => { if (popup) { e.preventDefault(); onOpen(sourceKey); } };
+  const openPopup = (e: React.MouseEvent) => { if (popup) { e.preventDefault(); onOpen(baseKey(sourceKey)); } };
   const [open, setOpen] = useState(false);
   const n = source?.n ?? sourceKey.replace(/^GCN-/, '');
   const full = sourceLabel({ key: sourceKey, n });
