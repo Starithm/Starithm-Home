@@ -34,6 +34,7 @@ import { RecordSection, SectionToggle, SectionsProvider, useSections } from '../
 import { EventObservations } from '../components/EventObservations';
 import { EventLightCurve, type LightCurve } from '../components/EventLightCurve';
 import { EventOpticalLightCurve, type OpticalCurve } from '../components/EventOpticalLightCurve';
+import { AskAfterglow } from '../components/AskAfterglow';
 import { EventIceCat } from '../components/EventIceCat';
 import { EventBurstProperties } from '../components/EventBurstProperties';
 import { EventSourceProperties } from '../components/EventSourceProperties';
@@ -41,7 +42,7 @@ import { EventKeyFacts } from '../components/EventKeyFacts';
 import { EventAsk } from '../components/EventAsk';
 import { SkyCutoutFigure } from '../components/SkyCutout';
 import { keyFacts, type Energetics } from '../utils/keyFacts';
-import { shownObservations, burstProperties, type CatalogValues, type ObservationRow } from '../utils/observations';
+import { photometryPoints, shownObservations, burstProperties, type CatalogValues, type ObservationRow } from '../utils/observations';
 import { swiftLinks } from '../utils/swift';
 import { utcLong } from '@shared/utils/time';
 
@@ -784,6 +785,9 @@ function EventRecord({ canonicalId }: { canonicalId?: string }) {
 
           <EventOpticalLightCurve curves={event.lightCurves as unknown as OpticalCurve[]} t0={event.t0} />
 
+          {/* The event's magnitudes from its own circulars: the Ask page's Afterglow chart, same component. */}
+          <EventAfterglow circulars={event.circulars} t0={event.t0} kind={event.alertKind ?? null} onOpenCircular={openCircular} />
+
           <EventIceCat name={eventTitle(event)} notices={event.notices} />
 
           <EventObservations circulars={event.circulars} t0={event.t0} onOpenCircular={openCircular} />
@@ -1126,3 +1130,13 @@ function EventRecord({ canonicalId }: { canonicalId?: string }) {
     </Page>
   );
 }
+
+/** The Afterglow chart (components/AskAfterglow) fed from the page's own circular rows. No magnitudes, no section. */
+function EventAfterglow({ circulars, t0, kind, onOpenCircular }: {
+  circulars: Parameters<typeof photometryPoints>[0]; t0: string | null; kind: string | null; onOpenCircular: (alertKey: string) => void;
+}) {
+  const points = useMemo(() => photometryPoints(circulars, t0), [circulars, t0]);
+  if (!points.length) return null;
+  return <RecordSection id="afterglow"><AskAfterglow points={points} kind={kind} onOpen={onOpenCircular} /></RecordSection>;
+}
+

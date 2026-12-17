@@ -9,6 +9,7 @@
 
 import { utcMinute } from '@shared/utils/time';
 import { contradictedLimits, eventTimes } from './obsTime';
+import type { PhotometryPoint } from '@novatrace/lib/askCosmos';
 
 export interface ObservationRow {
   quantity: string | null;       // magnitude | flux | flux_density | count_rate | (prompt) duration | fluence | peak_flux | photon_index | epeak | …
@@ -384,4 +385,34 @@ export function normAssumptions(o: ObservationRow): string[] {
     else if (note === 'log_assumed') out.push('read as a log');
   }
   return out;
+}
+
+/**
+ * The event's optical / near-IR magnitudes from its circulars as the Afterglow chart's points (components/AskAfterglow,
+ * shared with Ask Evren). Same rules as the backend's service/ask-photometry.ts, which sends these to the Ask page: AB
+ * from norm fnu, other objects' light left out, values no apparent magnitude can take (outside 5–30) dropped.
+ * Times come from eventObservations, so they match the Observations table; limits a detection contradicts are dropped.
+ */
+export function photometryPoints(circulars: CircularLike[], t0: string | null = null): PhotometryPoint[] {
+  const out: PhotometryPoint[] = [];
+  for (const o of eventObservations(circulars, t0)) {
+    if (o.quantity !== 'magnitude' || !isEventLight(o) || o.contradicted) continue;
+    const fnu = Number(o.norm?.fnu_mjy);
+    const dtS = Number(o.time_since_trigger_s);
+    if (!(fnu > 0) || !(dtS > 0)) continue;
+    const mag = Math.round((8.9 - 2.5 * Math.log10(fnu / 1000)) * 100) / 100;
+    if (mag < 5 || mag > 30) continue;
+    const nu = Number(o.norm?.nu_hz);
+    const lambdaNm = nu > 0 ? Math.round(2.99792458e17 / nu) : null;
+    const family = (o.norm?.notes ?? []).includes('unfiltered_as_R') || lambdaNm == null ? 'white'
+      : lambdaNm < 560 ? 'blue' : lambdaNm < 720 ? 'red' : 'ir';
+    const system = o.norm?.system ?? null;
+    out.push({
+      dtS, mag, err: typeof o.error === 'number' ? o.error : null, limit: o.kind === 'upper_limit',
+      band: o.band ?? null, lambdaNm, family,
+      reported: system && system !== 'AB' && typeof o.value === 'number' ? { value: o.value, system } : null,
+      telescope: o.telescope ?? null, circular: o.alertKey, objectName: o.object_name ?? null,
+    });
+  }
+  return out.sort((a, b) => a.dtS - b.dtS).slice(0, 200);
 }
