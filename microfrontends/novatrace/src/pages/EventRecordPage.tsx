@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Copy, Check, ExternalLink } from 'lucide-react';
 import { API_ENDPOINTS } from '@shared/lib/config';
 import { imageUrls, noticeAssets } from '@novatrace/lib/eventAssets';
@@ -97,6 +97,8 @@ interface PublicEvent {
   /* One page per burst (cross-match group). On the group's main event: every matched trigger and
      all their notices, oldest first. On another member: the main event. Absent before that API. */
   group?: { triggers: GroupTrigger[]; notices: (Notice & { canonicalId: string })[] } | null;
+  /** The id asked for, when that trigger was merged into this record (the URL then moves here). */
+  mergedFrom?: string | null;
   partOf?: { canonicalId: string; name: string; noticeCount: number; circularCount: number; instruments: string[] } | null;
 }
 
@@ -346,13 +348,26 @@ function EventRecord({ canonicalId }: { canonicalId?: string }) {
   const [coordFmt, setCoordFmt] = useState<'hms' | 'deg'>('hms');
   const contentRef = useRef<HTMLElement>(null);
 
+  const navigate = useNavigate();
+  const location = useLocation();
+  /* A merged trigger's id (e.g. SVOM sb26102001 → KONUS_2133353561): the API answers with the current record
+     and mergedFrom; the URL moves to the current id (replace, so Back skips the old one) and the note says so. */
+  const mergedFrom = event?.mergedFrom ?? (location.state as { mergedFrom?: string } | null)?.mergedFrom ?? null;
+
   useEffect(() => {
     if (!canonicalId) return;
+    if (event && event.canonicalId === canonicalId) return; // just redirected here with the record in hand
     // Any non-2xx is "not found", not data: a 500 body is `{error}`, and storing it as the
     // event crashed the `narrowing` memo (`event.notices.map`) and blanked the page.
     fetch(API_ENDPOINTS.publicEvent(canonicalId))
       .then(r => (r.ok ? r.json() : (setNotFound(true), null)))
-      .then(d => { if (d) setEvent(d); })
+      .then(d => {
+        if (!d) return;
+        setEvent(d);
+        if (d.canonicalId && d.canonicalId !== canonicalId) {
+          navigate(`/novatrace/events/${encodeURIComponent(d.canonicalId)}`, { replace: true, state: { mergedFrom: d.mergedFrom ?? canonicalId } });
+        }
+      })
       .catch(() => setNotFound(true))
       .finally(() => setLoading(false));
   }, [canonicalId]);
@@ -580,6 +595,11 @@ function EventRecord({ canonicalId }: { canonicalId?: string }) {
               {facilities.length > 0 && <span>· {facilities.join(' · ')}</span>}
             </MetaRow>
             <Headline>{eventTitle(event)}</Headline>
+            {mergedFrom && mergedFrom !== event.canonicalId && (
+              <OriginNote>
+                <strong>{mergedFrom} was merged into this event.</strong> It was the same burst, so its notices are here.
+              </OriginNote>
+            )}
             {event.partOf && (
               <OriginNote>
                 <strong>Part of {event.partOf.name}.</strong> This trigger was matched to the same burst
