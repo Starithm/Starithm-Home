@@ -7,11 +7,12 @@ import { Navbar } from '@novatrace/components/Navbar';
 import AskSummary from '@novatrace/components/AskSummary';
 import AskSources from '@novatrace/components/AskSources';
 import { EventsInvolved, FactSheet } from '@novatrace/components/AskContext';
+import { AskAfterglow } from '@novatrace/components/AskAfterglow';
 import { CircularDetailModal } from '@novatrace/components/CircularDetailModal';
 import { saveReturnUrl } from '@shared/lib/auth';
 import { ASK_ASSISTANT, ASSISTANT_NAME } from '@shared/lib/config';
 import {
-  type AnswerSentence, type AskEvent, type AskEventFacts, type AskKind, type AskSource, type AskStep,
+  type AnswerSentence, type AskEvent, type AskEventFacts, type AskKind, type AskSource, type AskStep, type PhotometryPoint,
   EXAMPLE_QUESTIONS, anonAskedCount, eventLabel, fetchCircular, opensInPopup, anonId, noteAnonAsked, sendFeedback, streamAsk,
 } from '@novatrace/lib/askCosmos';
 import * as S from '@novatrace/styled_pages/AskPage.styled';
@@ -39,6 +40,7 @@ interface State {
   upgrade: boolean;
   ended: boolean;
   event: AskEventFacts | null;
+  photometry: PhotometryPoint[] | null;
   events: (AskEventFacts & { sources: number })[] | null;
   draft: { text: string; cites: string[] }[];
   answer: AnswerSentence[] | null;
@@ -52,7 +54,7 @@ interface State {
 }
 
 const EMPTY: State = {
-  phase: 'idle', steps: {}, sources: null, degraded: false, upgrade: false, ended: false, event: null, events: null, draft: [],
+  phase: 'idle', steps: {}, sources: null, degraded: false, upgrade: false, ended: false, event: null, photometry: null, events: null, draft: [],
   answer: null, kind: null, message: null, searchId: null, check: null, ms: null,
 };
 
@@ -65,7 +67,7 @@ function reduce(s: State, a: Action): State {
   switch (e.type) {
     case 'status': return { ...s, steps: { ...s.steps, [e.step]: e.text } };
     case 'sources': return { ...s, sources: e.sources, degraded: e.degraded };
-    case 'context': return e.mode === 'event' ? { ...s, event: e.event } : { ...s, events: e.events };
+    case 'context': return e.mode === 'event' ? { ...s, event: e.event, photometry: e.photometry ?? null } : { ...s, events: e.events };
     case 'text': {
       const draft = [...s.draft];
       draft[e.block] = { text: (draft[e.block]?.text ?? '') + e.text, cites: draft[e.block]?.cites ?? [] };
@@ -368,6 +370,7 @@ export default function AskPage() {
             // Below the summary on desktop; on mobile, shown on both the Answer and Events tabs.
             <S.MobileOnly $show={tab === 'answer' || tab === 'events'}>
               {state.event && <FactSheet event={state.event} />}
+              {state.event && !!state.photometry?.length && <AskAfterglow points={state.photometry} kind={state.event.kind} onOpen={setOpenKey} />}
               {!state.event && citedEvents && <EventsInvolved events={citedEvents} />}
             </S.MobileOnly>
           )}

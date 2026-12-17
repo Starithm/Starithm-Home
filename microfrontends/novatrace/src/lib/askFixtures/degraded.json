@@ -7,7 +7,7 @@
    "event": {
     "type": "status",
     "step": "understanding",
-    "text": "Understanding your question\u2026"
+    "text": "Understanding your question…"
    }
   },
   {
@@ -15,7 +15,7 @@
    "event": {
     "type": "status",
     "step": "searching",
-    "text": "Searching 45,000 circulars\u2026"
+    "text": "Searching 45,000 circulars…"
    }
   },
   {
@@ -156,7 +156,7 @@
       "n": "38874",
       "date": "2025-01-09",
       "subject": "GRB 250108B: REM optical/NIR upper limits",
-      "snippet": "R. Brivio, M. Ferro, P. D\u2019Avanzo, S. Covino, D. Fugazza (INAF-OAB) report on behalf of the REM team: We observed the field of GRB 250108B detected by Swift (Klingler et al., GCN 38847) with the REM 60cm robotic telescope",
+      "snippet": "R. Brivio, M. Ferro, P. D’Avanzo, S. Covino, D. Fugazza (INAF-OAB) report on behalf of the REM team: We observed the field of GRB 250108B detected by Swift (Klingler et al., GCN 38847) with the REM 60cm robotic telescope",
       "event": "grb250108b",
       "eventName": "GRB 250108B",
       "archive": false,
@@ -384,7 +384,64 @@
      "noticeCount": "0",
      "hasSkymap": false,
      "hasOptical": false
-    }
+    },
+    "photometry": [
+     {
+      "dtS": 5457.6,
+      "mag": 22.1,
+      "err": 0.2,
+      "limit": false,
+      "band": "VT_R",
+      "lambdaNm": 825,
+      "family": "ir",
+      "reported": null,
+      "telescope": "SVOM/VT",
+      "circular": "GCN-38852",
+      "objectName": null
+     },
+     {
+      "dtS": 14320.800000000001,
+      "mag": 23,
+      "err": null,
+      "limit": true,
+      "band": "VT_R",
+      "lambdaNm": 825,
+      "family": "ir",
+      "reported": null,
+      "telescope": "SVOM/VT",
+      "circular": "GCN-38852",
+      "objectName": null
+     },
+     {
+      "dtS": 81792,
+      "mag": 22.1,
+      "err": null,
+      "limit": true,
+      "band": "z",
+      "lambdaNm": 893,
+      "family": "ir",
+      "reported": null,
+      "telescope": "NOT",
+      "circular": "GCN-38862",
+      "objectName": null
+     },
+     {
+      "dtS": 102468,
+      "mag": 22.41,
+      "err": null,
+      "limit": true,
+      "band": "w1",
+      "lambdaNm": 260,
+      "family": "blue",
+      "reported": {
+       "value": 20.9,
+       "system": "Vega"
+      },
+      "telescope": "Swift",
+      "circular": "GCN-38866",
+      "objectName": null
+     }
+    ]
    }
   },
   {
@@ -392,7 +449,7 @@
    "event": {
     "type": "status",
     "step": "writing",
-    "text": "Writing summary\u2026"
+    "text": "Writing summary…"
    }
   },
   {
@@ -910,7 +967,7 @@
     "type": "citation",
     "block": 11,
     "key": "GCN-38898",
-    "citedText": "The X-ray source detected in the first 2.7 ks of data reported as \n\u201cSource 1\u201d and presented as possible GRB afterglow candidate \n(Ambrosi et al., GCN 38853) has faded more than 2 sigma \nin the latest observation, and it is thus confirmed as the \nX-ray afterglow of the burst.\n\n"
+    "citedText": "The X-ray source detected in the first 2.7 ks of data reported as \n“Source 1” and presented as possible GRB afterglow candidate \n(Ambrosi et al., GCN 38853) has faded more than 2 sigma \nin the latest observation, and it is thus confirmed as the \nX-ray afterglow of the burst.\n\n"
    }
   },
   {
@@ -1209,7 +1266,7 @@
    "event": {
     "type": "status",
     "step": "checking",
-    "text": "Checking citations\u2026"
+    "text": "Checking citations…"
    }
   },
   {

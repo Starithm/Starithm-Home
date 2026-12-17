@@ -21,7 +21,7 @@ export interface OpticalCurve {
            host?: string | null; host_redshift?: number | string | null; matched_by?: string | null } | null;
 }
 
-type Fam = 'blue' | 'red' | 'ir' | 'white';
+export type Fam = 'blue' | 'red' | 'ir' | 'white';
 type Src = 'tns' | 'alerce_ztf' | 'fink_lsst' | 'atlas';
 interface Pt { mjd: number; mag: number; err: number | null; limit: boolean; band: string; fam: Fam; src: Src; instrument: string | null }
 
@@ -31,7 +31,7 @@ const SOURCES: Record<Src, { label: string; shape: string }> = {
   fink_lsst: { label: 'Rubin/LSST (Fink)', shape: 'square' },
   atlas: { label: 'ATLAS forced photometry', shape: 'triangle-up' },
 };
-const FAMS: { id: Fam; label: string; cls: string }[] = [
+export const FAMS: { id: Fam; label: string; cls: string }[] = [
   { id: 'blue', label: 'Blue–green (u g B V, ATLAS c)', cls: 'b-blue' },
   { id: 'red', label: 'Red (r R, ATLAS o)', cls: 'b-red' },
   { id: 'ir', label: 'Near-IR (i z y)', cls: 'b-ir' },
@@ -85,7 +85,7 @@ const fmtDays = (d: number) => `${d >= 0 ? '+' : '−'}${Math.abs(d) < 10 ? Math
 const niceStep = (span: number) => [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000].find((s) => span / s <= 8) ?? 2000;
 
 const DIAMOND = (cx: number, cy: number, r: number) => `M${cx},${cy - r} L${cx + r},${cy} L${cx},${cy + r} L${cx - r},${cy} Z`;
-const TRIANGLE = (cx: number, cy: number) => `M${cx - 4},${cy - 4} L${cx + 4},${cy - 4} L${cx},${cy + 3} Z`;
+export const TRIANGLE = (cx: number, cy: number) => `M${cx - 4},${cy - 4} L${cx + 4},${cy - 4} L${cx},${cy + 3} Z`;
 /** ATLAS detections: a filled up-triangle, so it never reads as an (open, down) upper limit. */
 const TRIANGLE_UP = (cx: number, cy: number, r: number) => `M${cx},${cy - r} L${cx + r},${cy + r * 0.75} L${cx - r},${cy + r * 0.75} Z`;
 
