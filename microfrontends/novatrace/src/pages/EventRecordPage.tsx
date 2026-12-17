@@ -99,6 +99,10 @@ interface PublicEvent {
   group?: { triggers: GroupTrigger[]; notices: (Notice & { canonicalId: string })[] } | null;
   /** The id asked for, when that trigger was merged into this record (the URL then moves here). */
   mergedFrom?: string | null;
+  /** A counterpart's more precise position (e.g. an optical afterglow candidate), kept beside the event's own
+   *  (event engine selectCounterpartPosition). Absent before that API. */
+  counterpartPosition?: { raDeg: number; decDeg: number; radius: number; status: 'candidate' | 'reported';
+    instrument: string | null; alertKey: string; quote: string | null; separationDeg: number | null; reports: number } | null;
   partOf?: { canonicalId: string; name: string; noticeCount: number; circularCount: number; instruments: string[] } | null;
 }
 
@@ -696,6 +700,32 @@ function EventRecord({ canonicalId }: { canonicalId?: string }) {
                       </Tabs>
                     </Field>
                   </FieldGrid>
+
+                  {event.counterpartPosition && (() => {
+                    const cp = event.counterpartPosition;
+                    return (
+                      <LocBlock title={cp.quote ?? undefined}>
+                        <FieldLabel>
+                          Counterpart position · {cp.status === 'candidate' ? 'candidate' : 'reported'}{cp.instrument ? ` · ${cp.instrument}` : ''}
+                        </FieldLabel>
+                        <FieldValue>
+                          {coordFmt === 'hms'
+                            ? `${fmtCoord(cp.raDeg, 'ra')}  ${fmtCoord(cp.decDeg, 'dec')}`
+                            : `${cp.raDeg.toFixed(5)}°  ${cp.decDeg >= 0 ? '+' : ''}${cp.decDeg.toFixed(5)}°`}
+                          <FieldHint>± {fmtErr(cp.radius)}</FieldHint>
+                        </FieldValue>
+                        <Muted>
+                          {cp.separationDeg != null && `${fmtErr(cp.separationDeg)} from the event position · `}
+                          <UrlLink href={`#circ-${cp.alertKey}`} onClick={ev => { ev.preventDefault(); openCircular(cp.alertKey); }}>
+                            GCN {cp.alertKey.replace(/^GCN-/, '')}
+                          </UrlLink>
+                          {cp.status === 'candidate'
+                            ? ' · the circular calls it a candidate, so the event position above stays as it is.'
+                            : ' · stated as the counterpart; the event position above stays the burst\'s own.'}
+                        </Muted>
+                      </LocBlock>
+                    );
+                  })()}
 
                   {locRows.length > 0 && (
                     <LocBlock>
