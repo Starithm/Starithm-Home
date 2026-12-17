@@ -29,12 +29,19 @@ export interface AskEventFacts {
   /** Optical candidates near the position (event questions): null = never searched. */
   opticalCandidates?: number | null;
 }
+/** One afterglow magnitude from the event's circulars (NovaTrace service/ask-photometry.ts): AB, seconds since the burst. */
+export interface PhotometryPoint {
+  dtS: number; mag: number; err: number | null; limit: boolean;
+  band: string | null; lambdaNm: number | null; family: 'blue' | 'red' | 'ir' | 'white';
+  reported: { value: number; system: string | null } | null;
+  telescope: string | null; circular: string;
+}
 export interface AnswerSentence { text: string; cites: string[]; absence: boolean }
 
 export type AskEvent =
   | { type: 'status'; step: AskStep; text: string }
   | { type: 'sources'; sources: AskSource[]; circulars: number; events: number; degraded: boolean }
-  | { type: 'context'; mode: 'event'; event: AskEventFacts }
+  | { type: 'context'; mode: 'event'; event: AskEventFacts; photometry?: PhotometryPoint[] }
   | { type: 'context'; mode: 'topic'; events: (AskEventFacts & { sources: number })[] }
   | { type: 'text'; block: number; text: string }
   | { type: 'citation'; block: number; key: string; citedText: string }
