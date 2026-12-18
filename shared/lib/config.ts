@@ -42,6 +42,11 @@ export const API_ENDPOINTS = {
   watchRule: (id: string) => `${API_BASE_URL}/api/watch/${encodeURIComponent(id)}`,
   watchParse: `${API_BASE_URL}/api/watch/parse`,
   watchUnsubscribe: `${API_BASE_URL}/api/watch/unsubscribe`,
+  // "Notify this device": browser push for the same alerts (shared/components/watch/push.ts, public/sw.js)
+  watchPushKey: `${API_BASE_URL}/api/watch/push/key`,
+  watchPush: `${API_BASE_URL}/api/watch/push`,
+  watchPushRemove: `${API_BASE_URL}/api/watch/push/remove`,
+  watchPushTest: `${API_BASE_URL}/api/watch/push/test`,
   // Gold set: circulars checked blind by signed-in users (/novatrace/gold-set)
   goldNext: (exclude: number[]) => `${API_BASE_URL}/api/gold/next?exclude=${exclude.join(',')}`,
   goldStats: `${API_BASE_URL}/api/gold/stats`,

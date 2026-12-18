@@ -4,6 +4,7 @@ import { API_ENDPOINTS } from '@shared/lib/config';
 import * as C from '@shared/components/ui/controls';
 import * as S from './Watch.styled';
 import { WatchForm } from './WatchForm';
+import { PushPanel } from './PushPanel';
 import { draftFromRule, emptyDraft, localTimeOfUtcHour, useWatchApi, type WatchDraft, type WatchRule } from './watch';
 
 /* All of a user's email alerts: list (pause / edit / delete) and a form for a new one. Shown in the
@@ -38,6 +39,8 @@ export function WatchManager({ heading }: { heading?: string } = {}) {
       </S.ManagerHead>
 
       {error && <C.Error role="alert">{error}</C.Error>}
+
+      {rules && rules.some((r) => r.mode === 'instant') && <PushPanel />}
 
       {draft && (
         <C.Panel>
