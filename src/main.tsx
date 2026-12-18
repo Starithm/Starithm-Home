@@ -3,6 +3,7 @@ import ReactDOM from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
 import { ClerkProvider } from '@clerk/react'
 import { UnifiedThemeProvider } from '../shared/components/UnifiedThemeProvider'
+import { PullToRefresh } from '../shared/components/PullToRefresh'
 import App from './App.tsx'
 import './index.css'
 import '../shared/styles/globals.css'
@@ -97,6 +98,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
       <UnifiedThemeProvider defaultTheme="dark">
         <BrowserRouter>
           <App />
+          <PullToRefresh />
         </BrowserRouter>
       </UnifiedThemeProvider>
     </ClerkProvider>
