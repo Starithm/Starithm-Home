@@ -193,3 +193,12 @@ export const DialogHead = styled.div`
   & h2 { margin: 0; font-size: 18px; font-weight: 700; color: var(--text-body); }
   & p { margin: 4px 0 0; font-size: 13px; color: var(--text-secondary); line-height: 1.5; }
 `;
+
+// The iPhone "Add to Home Screen" steps in the notifications panel.
+export const Steps = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  & ol { margin: 0; padding-left: 20px; color: var(--text-secondary); line-height: 1.6; }
+  & strong { color: var(--text-body); }
+`;
