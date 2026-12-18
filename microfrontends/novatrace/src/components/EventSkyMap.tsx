@@ -10,7 +10,7 @@ import { thinScrollbar } from '@shared/components/ui/primitives';
  * pixel corners with its 50% core shaded darker, otherwise the error circle. With a region the list
  * runs most probable first and folds away the `minor` points (unassociated 4FGL sources). */
 
-export type PointKind = '4FGL' | 'TeVCat' | 'XMM' | '2SXPS' | '2RXS' | 'optical' | 'region';
+export type PointKind = '4FGL' | 'TeVCat' | 'XMM' | '2SXPS' | '2RXS' | 'optical' | 'region' | 'reported';
 
 /** A HEALPix credible region and its core: per pixel, its four [ra, dec] corners. */
 export interface SkyRegion {
@@ -33,6 +33,8 @@ export interface SkyPoint {
 }
 
 const KINDS: Record<PointKind, { label: string; color: string; shape: 'diamond' | 'star' | 'circle' | 'square' | 'triangle' | 'ring' | 'cross' }> = {
+  // What the event's own circulars reported (an afterglow, a host galaxy): first in the legend.
+  reported: { label: 'Reported in circulars', color: 'var(--starithm-veronica)', shape: 'circle' },
   optical: { label: 'Optical candidate', color: 'var(--accent-text)', shape: 'ring' },
   region: { label: 'Rubin source (Fink)', color: 'var(--text-muted)', shape: 'cross' },
   '4FGL': { label: 'Fermi-LAT 4FGL', color: 'var(--starithm-selective-yellow)', shape: 'diamond' },
@@ -184,7 +186,7 @@ export function EventSkyMap({ points, raDeg, decDeg, errorDeg, region, note }: {
           <Chip $on={filter === 'all'} onClick={() => choose('all')}>All {points.length}</Chip>
           {kinds.map(k => (
             <Chip key={k} $on={filter === k} onClick={() => choose(k)}>
-              {k === 'optical' ? 'Optical' : k === 'region' ? 'Rubin' : k} {points.filter(p => p.kind === k).length}
+              {k === 'optical' ? 'Optical' : k === 'region' ? 'Rubin' : k === 'reported' ? 'Reported' : k} {points.filter(p => p.kind === k).length}
             </Chip>
           ))}
         </Chips>

@@ -42,7 +42,24 @@ export interface CatalogSource {
   /* With a map region: the smallest credible region holding the source (0.2 = the 20% region). */
   region_level?: number | null;
 }
+/* One object the event's circulars reported (event engine lib/counterparts.ts, properties.reportedCounterparts via
+ * GET /api/public/events/:id reportedCounterparts): grouped across circulars by name, position, cited circulars, or as
+ * the only object so far (mentions marked assumed). */
+export interface ReportedObject {
+  id: string; role: 'counterpart' | 'host' | 'field' | string; names: string[]; class: string | null; description: string | null;
+  status: 'asserted' | 'uncertain' | 'ruled_out' | null; statusFrom: { alertKey: string; quote?: string | null } | null;
+  firstReport: { alertKey: string; date: string | null } | null;
+  position: { raDeg: number; decDeg: number; errorArcsec: number | null; alertKey: string; instrument: string | null } | null;
+  firstMagnitude: { value: number; band: string | null; telescope: string | null; alertKey: string } | null;
+  brightestMagnitude: { value: number; band: string | null; telescope: string | null; alertKey: string } | null;
+  telescopes: string[]; hostOf: string | null;
+  mentions: { alertKey: string; date: string | null; status: string | null; assumed: boolean }[];
+}
+export interface Reported { total: number; objects: ReportedObject[]; unassignedCirculars: string[] }
+
 export interface Counterparts {
+  /* What the circulars reported: first, as the authors' own statements rather than coincidences. */
+  reported?: Reported | null;
   crossMatch: { reasoning: string | null; related: RelatedEvent[] } | null;
   optical: {
     queriedAt: string | null; candidates: OpticalCandidate[];
@@ -86,7 +103,7 @@ const Ext = ({ href, children }: { href: string | null; children: React.ReactNod
 /* Related events and optical sources. Known catalog sources are left out: a 0.5° X-ray field holds
  * a couple of hundred, which would drown the rail count. */
 export function counterpartsCount(c: Counterparts): number {
-  return (c.crossMatch?.related.length ?? 0) + (c.optical?.candidates.length ?? 0) + (c.optical?.region?.sources.length ?? 0);
+  return (c.reported?.objects.length ?? 0) + (c.crossMatch?.related.length ?? 0) + (c.optical?.candidates.length ?? 0) + (c.optical?.region?.sources.length ?? 0);
 }
 
 /* Whether the section has anything to show, catalog sources included. */
@@ -104,9 +121,32 @@ const orList = (xs: string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -
 
 const num = (v: unknown) => (typeof v === 'number' ? (Math.abs(v) < 1e-3 || Math.abs(v) >= 1e5 ? v.toExponential(2) : String(+v.toFixed(3))) : String(v));
 
+const gcnNo = (key: string) => key.replace(/^GCN-/, 'GCN ').replace(/^ATel-/, 'ATel ');
+const ROLE_LABEL: Record<string, string> = { counterpart: 'Counterpart', host: 'Host galaxy', field: 'Field source' };
+const STATUS_LABEL: Record<string, string> = { asserted: 'stated', uncertain: 'candidate', ruled_out: 'ruled out' };
+/* "unnamed afterglow" when no circular named it: its class, else its role. */
+export const reportedName = (o: ReportedObject) => o.names[0] ?? `unnamed ${o.class ?? (o.role === 'field' ? 'field source' : o.role)}`;
+function sinceT0(date: string | null, t0: string | null): string {
+  if (!date || !t0) return '';
+  const ms = Date.parse(date.replace(' ', 'T') + (/[zZ]|[+-]\d\d:?\d\d$/.test(date) ? '' : 'Z')) - Date.parse(t0);
+  return Number.isFinite(ms) ? since(ms / 60000) : '';
+}
+const magText = (m: ReportedObject['brightestMagnitude']) => (m ? `${m.value}${m.band ? ` ${m.band}` : ''}` : '—');
+
 /* Every source with coordinates, as map points with their details-card rows. */
-function skyPoints(c: Counterparts): SkyPoint[] {
+function skyPoints(c: Counterparts, ref: { raDeg: number; decDeg: number } | null): SkyPoint[] {
   const pts: SkyPoint[] = [];
+  for (const o of c.reported?.objects ?? []) {
+    const p = o.position;
+    if (!p) continue;
+    pts.push({
+      key: `reported:${o.id}`, kind: 'reported', name: reportedName(o), ra: p.raDeg, dec: p.decDeg, url: null,
+      sepDeg: ref ? angSep(ref.raDeg, ref.decDeg, p.raDeg, p.decDeg) : null,
+      details: [['Role', ROLE_LABEL[o.role] ?? o.role], ['Status', o.status ? STATUS_LABEL[o.status] : 'not stated'],
+        ['Position', `±${p.errorArcsec ?? '?'}″${p.instrument ? ` · ${p.instrument}` : ''} · ${gcnNo(p.alertKey)}`],
+        ['Brightest', o.brightestMagnitude ? `${magText(o.brightestMagnitude)} · ${gcnNo(o.brightestMagnitude.alertKey)}` : null]],
+    });
+  }
   for (const o of c.optical?.candidates ?? []) {
     if (o.ra == null || o.dec == null) continue;
     pts.push({
@@ -139,6 +179,65 @@ function skyPoints(c: Counterparts): SkyPoint[] {
     });
   }
   return pts;
+}
+
+function angSep(ra1: number, d1: number, ra2: number, d2: number): number {
+  const r = Math.PI / 180;
+  const c = Math.sin(d1 * r) * Math.sin(d2 * r) + Math.cos(d1 * r) * Math.cos(d2 * r) * Math.cos((ra1 - ra2) * r);
+  return Math.acos(Math.min(1, Math.max(-1, c))) / r;
+}
+
+const MAX_CIRC_LINKS = 8;
+
+/* The objects the circulars reported: one row each, best-reported first (the API's order), a ruled-out one struck
+ * through with the circular that ruled it out; under each row, the circulars that mention it. */
+function ReportedTable({ reported, t0, onOpenCircular }: { reported: Reported; t0: string | null; onOpenCircular?: (key: string) => void }) {
+  const byId = new Map(reported.objects.map(o => [o.id, o]));
+  const Circ = ({ k }: { k: string }) => (
+    <a href={`https://gcn.nasa.gov/circulars/${k.replace(/^GCN-/, '')}`} target="_blank" rel="noopener noreferrer" style={{ color: 'inherit' }}
+      onClick={onOpenCircular && k.startsWith('GCN-') ? (e) => { e.preventDefault(); onOpenCircular(k); } : undefined}>{gcnNo(k)}</a>
+  );
+  return (
+    <TableWrap>
+      <Table>
+        <thead><tr><th>Object</th><th>Role</th><th>Status</th><th>First report</th><th>Position</th><th>Brightest</th></tr></thead>
+        <tbody>{reported.objects.map(o => {
+          const out = o.status === 'ruled_out';
+          const host = o.hostOf ? byId.get(o.hostOf) : null;
+          const keys = o.mentions.map(m => m.alertKey);
+          const assumed = o.mentions.filter(m => m.assumed).length;
+          return (
+            <React.Fragment key={o.id}>
+              <tr>
+                <td style={{ whiteSpace: 'normal', minWidth: 140, ...(out ? { textDecoration: 'line-through' } : {}) }} title={o.description ?? undefined}>
+                  {reportedName(o)}{o.names.length > 1 && <Muted> = {o.names.slice(1).join(' = ')}</Muted>}
+                </td>
+                <td style={{ whiteSpace: 'normal' }}><Muted>{ROLE_LABEL[o.role] ?? o.role}{o.class && o.names.length && !/^galaxy$/i.test(o.class) ? ` · ${o.class}` : ''}</Muted></td>
+                <td title={o.statusFrom?.quote ?? undefined}>
+                  {o.status ? STATUS_LABEL[o.status] : <Muted>not stated</Muted>}
+                  {o.statusFrom && <Muted> · <Circ k={o.statusFrom.alertKey} /></Muted>}
+                </td>
+                <td>{o.firstReport ? <><Circ k={o.firstReport.alertKey} /> <Muted>{sinceT0(o.firstReport.date, t0)}</Muted></> : '—'}</td>
+                <td>{o.position
+                  ? <>±{o.position.errorArcsec ?? '?'}″ <Muted>{o.position.instrument ?? ''}</Muted></>
+                  : '—'}</td>
+                <td>{o.brightestMagnitude
+                  ? <>{magText(o.brightestMagnitude)} <Muted>{o.brightestMagnitude.telescope ?? ''}</Muted></>
+                  : '—'}</td>
+              </tr>
+              <tr><td colSpan={6} style={{ whiteSpace: 'normal', paddingTop: 0 }}><Muted>
+                {host && `Host of the ${host.status === 'ruled_out' ? 'ruled-out ' : ''}${reportedName(host)} · `}
+                {keys.length} circular{keys.length === 1 ? '' : 's'}: {keys.slice(0, MAX_CIRC_LINKS).map((k, i) => <React.Fragment key={k}>{i ? ', ' : ''}<Circ k={k} /></React.Fragment>)}
+                {keys.length > MAX_CIRC_LINKS && ` and ${keys.length - MAX_CIRC_LINKS} more`}
+                {o.telescopes.length > 0 && ` · seen by ${o.telescopes.slice(0, 6).join(', ')}${o.telescopes.length > 6 ? '…' : ''}`}
+                {assumed > 0 && ` · ${assumed} linked only as the event's single object so far`}
+              </Muted></td></tr>
+            </React.Fragment>
+          );
+        })}</tbody>
+      </Table>
+    </TableWrap>
+  );
 }
 
 /* Under the map: the region searched, how many sources sit in its core and how many it would hold
@@ -187,30 +286,45 @@ function pointingNote(sources: CatalogSource[]): string {
 
 /* Only blocks with something in them render; with nothing at all, neither does the section (the
  * page's rail drops its entry too, via counterpartsCount). */
-export function EventCounterparts({ data, position }: {
+export function EventCounterparts({ data, position, t0 = null, onOpenCircular }: {
   data: Counterparts; position: { raDeg: number; decDeg: number; errorDeg: number | null } | null;
+  t0?: string | null; onOpenCircular?: (key: string) => void;
 }) {
+  const reported = data.reported?.objects.length ? data.reported : null;
   const related = data.crossMatch?.related ?? [];
   const optical = data.optical;
   const candidates = optical?.candidates ?? [];
   if (!hasCounterparts(data)) return null;
-  const points = position ? skyPoints(data) : [];
+  const points = position ? skyPoints(data, position) : [];
   // Catalogued sources are what is known in the region, not counterpart candidates: only related
   // events and optical candidates make this a section of candidates (IceCube-260930A: 34 archival
   // X-ray sources under "Counterparts · candidates").
-  const scored = related.length > 0 || candidates.length > 0;
+  const scored = related.length > 0 || candidates.length > 0 || !!reported;
+  const above = (n: number) => ({ marginTop: n ? 18 : 0 });
   const empty = emptySearches(data.catalog);
 
   return (
     <RecordSection id="counterparts">
       <SectionHead>
         <SectionToggle>{scored ? 'Counterparts' : 'Known sources'}</SectionToggle>
-        <SectionNote>{scored ? 'Candidates · not confirmed' : 'Catalogued · not candidates'}</SectionNote>
+        <SectionNote>{reported ? 'Reported in circulars · candidates' : scored ? 'Candidates · not confirmed' : 'Catalogued · not candidates'}</SectionNote>
       </SectionHead>
       <Card>
+        {reported && (
+          <>
+            <MiniLabel>Reported in circulars · {reported.total}</MiniLabel>
+            <ReportedTable reported={reported} t0={t0} onOpenCircular={onOpenCircular} />
+            {reported.unassignedCirculars.length > 0 && (
+              <Muted as="p" style={{ margin: '6px 0 0', fontSize: 12 }}>
+                {reported.unassignedCirculars.length} circular{reported.unassignedCirculars.length === 1 ? '' : 's'} mention “the counterpart” without saying which of these it is.
+              </Muted>
+            )}
+          </>
+        )}
+
         {related.length > 0 && (
           <>
-            <MiniLabel>Related events · {related.length}</MiniLabel>
+            <MiniLabel style={above(reported ? 1 : 0)}>Related events · {related.length}</MiniLabel>
             <TableWrap>
               <Table>
                 <thead><tr><th>Event</th><th>Kind</th><th>Match</th><th>Confidence</th><th>FAP</th></tr></thead>
@@ -230,7 +344,7 @@ export function EventCounterparts({ data, position }: {
 
         {candidates.length > 0 && (
           <>
-            <MiniLabel style={{ marginTop: related.length ? 18 : 0 }}>
+            <MiniLabel style={above((reported ? 1 : 0) + related.length)}>
               Optical candidates · {candidates.length}
               {optical?.queriedAt && ` · cone search ${utc(optical.queriedAt)}`}
             </MiniLabel>
@@ -262,8 +376,8 @@ export function EventCounterparts({ data, position }: {
 
         {position && points.length > 0 && (
           <>
-            <MiniLabel style={{ marginTop: related.length || candidates.length ? 18 : 0 }}>
-              Known sources in and around the error region · {points.length}
+            <MiniLabel style={above((reported ? 1 : 0) + related.length + candidates.length)}>
+              {points.some(p => p.kind === 'reported') ? 'On the sky' : 'Known sources in and around the error region'} · {points.length}
             </MiniLabel>
             {empty.length > 0 && <Muted as="p" style={{ margin: '0 0 10px', fontSize: 12 }}>No {orList(empty)} source in the region.</Muted>}
             <EventSkyMap points={points} raDeg={position.raDeg} decDeg={position.decDeg} errorDeg={position.errorDeg}
@@ -273,7 +387,7 @@ export function EventCounterparts({ data, position }: {
 
         {(!position || points.length === 0) && empty.length > 0 && (
           <>
-            <MiniLabel style={{ marginTop: related.length || candidates.length ? 18 : 0 }}>Known sources in the region</MiniLabel>
+            <MiniLabel style={above((reported ? 1 : 0) + related.length + candidates.length)}>Known sources in the region</MiniLabel>
             <Muted as="p" style={{ margin: '0 0 10px', fontSize: 12 }}>
               No {orList(empty)} source in the region{data.catalog?.radiusDeg != null ? ` (${data.catalog.radiusDeg}°)` : ''}.
             </Muted>
@@ -281,6 +395,8 @@ export function EventCounterparts({ data, position }: {
         )}
 
         <Disclaimer>
+          {reported && <>“Reported in circulars” is what the circulars’ authors stated, grouped into objects by Starithm
+            (a language model reads each circular; the grouping is not measured yet): check the circulars named. </>}
           Sources near the position from Lasair, <Ext href="https://alerce.online">ALeRCE</Ext> (Förster et al. 2021, AJ 161, 242),
           TNS and Fink, events matched by position and time, and
           known sources from existing catalogs (HEASARC). None is a confirmed counterpart; scores and
