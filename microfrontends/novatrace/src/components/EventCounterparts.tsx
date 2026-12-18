@@ -122,7 +122,8 @@ const orList = (xs: string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -
 const num = (v: unknown) => (typeof v === 'number' ? (Math.abs(v) < 1e-3 || Math.abs(v) >= 1e5 ? v.toExponential(2) : String(+v.toFixed(3))) : String(v));
 
 const gcnNo = (key: string) => key.replace(/^GCN-/, 'GCN ').replace(/^ATel-/, 'ATel ');
-const ROLE_LABEL: Record<string, string> = { counterpart: 'Counterpart', host: 'Host galaxy', field: 'Field source' };
+/* 'source': measured in a circular, role not stated by any (e.g. one of EP-FXT's six X-ray sources in a field): not a counterpart. */
+const ROLE_LABEL: Record<string, string> = { counterpart: 'Counterpart', host: 'Host galaxy', field: 'Field source', source: 'Source, role not stated' };
 const STATUS_LABEL: Record<string, string> = { asserted: 'stated', uncertain: 'candidate', ruled_out: 'ruled out' };
 /* "unnamed afterglow" when no circular named it: its class, else its role. */
 export const reportedName = (o: ReportedObject) => o.names[0] ?? `unnamed ${o.class ?? (o.role === 'field' ? 'field source' : o.role)}`;
@@ -395,7 +396,8 @@ export function EventCounterparts({ data, position, t0 = null, onOpenCircular }:
         )}
 
         <Disclaimer>
-          {reported && <>“Reported in circulars” is what the circulars’ authors stated, grouped into objects by Starithm
+          {reported && <>“Reported in circulars” is what the circulars’ authors stated, grouped into objects by Starithm;
+            a source whose role no circular states is listed as such, not as a counterpart
             (a language model reads each circular; the grouping is not measured yet): check the circulars named. </>}
           Sources near the position from Lasair, <Ext href="https://alerce.online">ALeRCE</Ext> (Förster et al. 2021, AJ 161, 242),
           TNS and Fink, events matched by position and time, and
