@@ -28,7 +28,7 @@ import {
   RedshiftPill, RedshiftNote, TriggerCards, TriggerName,
 } from '../styled_pages/EventRecord.styled';
 import { eventRedshifts, needsLabel, readRedshift, withoutRuledOut } from '../utils/redshift';
-import { EventCounterparts, counterpartsCount, hasCounterparts, type Counterparts } from '../components/EventCounterparts';
+import { EventCounterparts, counterpartsCount, hasCounterparts, type Counterparts, type Reported } from '../components/EventCounterparts';
 import { eventLocalisations, bestLocalisation, instrumentsSeen, type Localisation, type PositionRow, type PositionSource } from '../utils/localisations';
 import { RecordSection, SectionToggle, SectionsProvider, useSections } from '../components/RecordSection';
 import { EventObservations } from '../components/EventObservations';
@@ -102,6 +102,8 @@ interface PublicEvent {
   mergedFrom?: string | null;
   /** A counterpart's more precise position (e.g. an optical afterglow candidate), kept beside the event's own
    *  (event engine selectCounterpartPosition). Absent before that API. */
+  /** What the circulars reported, one entry per object (NovaTrace event engine counterparts.ts). */
+  reportedCounterparts?: Reported | null;
   counterpartPosition?: { raDeg: number; decDeg: number; radius: number; status: 'candidate' | 'reported';
     instrument: string | null; alertKey: string; quote: string | null; separationDeg: number | null; reports: number } | null;
   partOf?: { canonicalId: string; name: string; noticeCount: number; circularCount: number; instruments: string[] } | null;
@@ -513,7 +515,7 @@ function EventRecord({ canonicalId }: { canonicalId?: string }) {
   });
   /* Swift's own pages (GRB table, UKSSDC XRT products) when Swift triggered on this burst. */
   const swift = swiftLinks(event.circulars);
-  const counterpartsData: Counterparts = { crossMatch: event.crossMatch ?? null, optical: event.optical ?? null, catalog: event.catalog ?? null };
+  const counterpartsData: Counterparts = { reported: event.reportedCounterparts ?? null, crossMatch: event.crossMatch ?? null, optical: event.optical ?? null, catalog: event.catalog ?? null };
   const counts: Record<string, number | undefined> = {
     notices: timeline.length,
     circulars: event.circulars.length,
@@ -792,7 +794,7 @@ function EventRecord({ canonicalId }: { canonicalId?: string }) {
 
           <EventObservations circulars={event.circulars} t0={event.t0} onOpenCircular={openCircular} />
 
-          {!noSky && <EventCounterparts data={counterpartsData}
+          {!noSky && <EventCounterparts data={counterpartsData} t0={event.t0} onOpenCircular={openCircular}
             position={event.raDeg != null && event.decDeg != null ? { raDeg: event.raDeg, decDeg: event.decDeg, errorDeg: err } : null} />}
 
           <RecordSection id="notices">
