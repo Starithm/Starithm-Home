@@ -100,6 +100,8 @@ interface PublicEvent {
   group?: { triggers: GroupTrigger[]; notices: (Notice & { canonicalId: string })[] } | null;
   /** The id asked for, when that trigger was merged into this record (the URL then moves here). */
   mergedFrom?: string | null;
+  /** The address was one of the event's names, not its id (API alias lookup). */
+  requestedAs?: string | null;
   /** A counterpart's more precise position (e.g. an optical afterglow candidate), kept beside the event's own
    *  (event engine selectCounterpartPosition). Absent before that API. */
   /** What the circulars reported, one entry per object (NovaTrace event engine counterparts.ts). */
@@ -372,7 +374,9 @@ function EventRecord({ canonicalId }: { canonicalId?: string }) {
         if (!d) return;
         setEvent(d);
         if (d.canonicalId && d.canonicalId !== canonicalId) {
-          navigate(`/novatrace/events/${encodeURIComponent(d.canonicalId)}`, { replace: true, state: { mergedFrom: d.mergedFrom ?? canonicalId } });
+          // A name (grb261216b, GRB 261216B, EP261216a) opens its event quietly; only a merge gets the note.
+          const merged = d.mergedFrom ?? (d.requestedAs ? null : canonicalId);
+          navigate(`/novatrace/events/${encodeURIComponent(d.canonicalId)}`, { replace: true, state: merged ? { mergedFrom: merged } : null });
         }
       })
       .catch(() => setNotFound(true))
