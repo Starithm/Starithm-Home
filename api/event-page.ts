@@ -1,6 +1,7 @@
 export const config = { runtime: 'edge' };
 
 import { isBot, htmlResponse, serveSpa } from './_shared/prerender';
+import { NOVATRACE_API } from './_shared/events';
 
 const R2_PUBLIC_BASE = 'https://pub-e117ee2751fa4adab6edfadc77df240b.r2.dev/event-html';
 
@@ -36,9 +37,31 @@ export default async function handler(req: Request): Promise<Response> {
 
   try {
     const res = await fetch(`${R2_PUBLIC_BASE}/${id}.html`);
-    if (!res.ok) return serveSpa(req, 'miss'); // no cached HTML yet → fallback
+    if (!res.ok) {
+      // No page under this id: it may be one of the event's names (grb261216b, GRB 261216B, EP261216a) or a merged
+      // trigger's id. A permanent redirect to the canonical URL, so crawlers index that one and never the name.
+      const canonical = await resolveName(decodeURIComponent(id));
+      if (canonical && canonical !== decodeURIComponent(id)) {
+        return new Response(null, { status: 301, headers: {
+          Location: new URL(`/novatrace/events/${encodeURIComponent(canonical)}`, req.url).href,
+          'Cache-Control': 'public, max-age=3600', 'x-prerender': 'alias-301' } });
+      }
+      return serveSpa(req, 'miss'); // no cached HTML yet → fallback
+    }
     return htmlResponse(await res.text(), 'hit');
   } catch {
     return serveSpa(req, 'error');
+  }
+}
+
+/** An event name or id → its canonical id (novatrace GET /api/public/resolve/:name), or null. Never throws. */
+async function resolveName(name: string): Promise<string | null> {
+  try {
+    const r = await fetch(`${NOVATRACE_API}/api/public/resolve/${encodeURIComponent(name)}`, { headers: { Accept: 'application/json' } });
+    if (!r.ok) return null;
+    const d = (await r.json()) as { canonicalId?: string };
+    return typeof d.canonicalId === 'string' && d.canonicalId ? d.canonicalId : null;
+  } catch {
+    return null;
   }
 }
