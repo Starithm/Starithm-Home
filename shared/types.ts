@@ -19,6 +19,8 @@ export interface Event {
     noticeCount?: number;
     bestPosition?: { raDeg: number; decDeg: number; errDeg: number | null } | null;
     latestCircular?: { key: string; date: string; summary: string } | null;
+    /** Reporting telescopes from the circulars, oldest first (NovaTrace #346). */
+    observers?: string[];
   }
   export type Alert = {
     id: number;
