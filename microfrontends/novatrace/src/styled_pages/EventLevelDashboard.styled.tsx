@@ -284,12 +284,18 @@ export const SearchErrorText = styled.span`
 `;
 
 // Filter chip pills row — no overflow so absolute dropdowns aren't clipped by scroll container
-export const FilterPillsRow = styled.div`
+/* $scroll: one row that swipes sideways (the PWA feed), so the list starts higher on a phone. */
+export const FilterPillsRow = styled.div<{ $scroll?: boolean }>`
   display: flex;
   align-items: center;
   gap: 0.5rem;
   padding: 0.5rem 0 0.625rem;
-  flex-wrap: wrap;
+  flex-wrap: ${p => (p.$scroll ? 'nowrap' : 'wrap')};
+  ${p => p.$scroll && `
+    overflow-x: auto;
+    scrollbar-width: none;
+    &::-webkit-scrollbar { display: none; }
+  `}
 `;
 
 export const FilterPillWrapper = styled.div`
