@@ -36,13 +36,9 @@ export const Avatar = styled.div<{ $color: string }>`
   height: 34px;
   flex: none;
   border-radius: 50%;
-  display: grid;
-  place-items: center;
-  font-family: var(--font-mono);
-  font-size: 10px;
-  font-weight: 600;
-  background: ${p => `${p.$color}28`};
-  color: ${p => p.$color};
+  overflow: hidden;
+  /* Holds the kind picture (KindAvatar); the ring keeps the kind colour as a hint. */
+  box-shadow: 0 0 0 1px ${p => `${p.$color}55`};
 `;
 
 /* Kind avatar with up to two observer bubbles overlapping its lower right, like a collab post. */
