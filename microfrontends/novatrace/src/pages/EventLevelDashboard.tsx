@@ -135,11 +135,8 @@ function useIsSheetWidth() {
    one filtered window is the normal way this page gets used. */
 const recordHref = (canonicalId: string) => `/novatrace/events/${canonicalId}`;
 
-/* The installed app (PWA). Read once: display mode doesn't change while the page is open. */
-const isStandaloneApp = () =>
-  typeof window !== 'undefined' &&
-  (window.matchMedia?.('(display-mode: standalone)').matches || (navigator as any).standalone === true ||
-   new URLSearchParams(window.location.search).has('feed')); // ?feed: preview the feed in a phone browser
+/* Phones get the feed (EventFeed) by default, in the browser and the installed app; ?table keeps the table. */
+const wantsTable = () => typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('table');
 
 function openRecord(canonicalId: string) {
   window.open(recordHref(canonicalId), '_blank', 'noopener,noreferrer');
@@ -189,9 +186,9 @@ export default function EventLevel() {
      hidden rather than disabled — offering a mode that cannot work is worse than
      not offering it. */
   const effectiveView: ViewMode = isSheetWidth ? 'list' : view;
-  /* The installed app on a phone shows the list as a feed (EventFeed); the browser and desktop keep the table. */
-  const [standaloneApp] = useState(isStandaloneApp);
-  const feed = isSheetWidth && standaloneApp;
+  /* At phone width the list is a feed (EventFeed); desktop keeps the table and globe. */
+  const [tableOnPhone] = useState(wantsTable);
+  const feed = isSheetWidth && !tableOnPhone;
 
 
   // State for search trigger
