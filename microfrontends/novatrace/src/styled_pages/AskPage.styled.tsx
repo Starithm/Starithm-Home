@@ -3,8 +3,8 @@ import { Page, thinScrollbar } from '@shared/components/ui/primitives';
 
 /* Ask Evren answer page — Claude Design direction 1a ("answer + source rail").
  * Tokens only (CLAUDE.md): the design's hexes map 1:1 onto globals.css.
- * Type: Google Sans Code throughout, by the user's choice (2026-10-29). The summary and card
- * prose use TEXT_FONT, so moving them to var(--font-prose) is a one-line change. */
+ * Type: Google Sans Code throughout, by the user's choice (2026-10-29), except the answer itself,
+ * which is Andika 15px since 2026-12-20 (user, after a side-by-side) like other multi-sentence prose. */
 
 const TEXT_FONT = 'var(--font-mono)';
 
@@ -240,9 +240,12 @@ export const StepDot = styled.span<{ $state: 'done' | 'active' | 'pending' }>`
 /* ── Summary text + citations ──────────────────────────────────────────────── */
 
 export const SummaryText = styled.div`
-  font-family: ${TEXT_FONT};
+  font-family: var(--font-prose);
   font-size: 15px;
-  line-height: 1.75;
+  line-height: 1.65;
+  /* A global rule puts the code font on every element, so name the text inside; citation chips
+     set their own code font. */
+  & span, & p, & li, & em, & strong { font-family: var(--font-prose); }
   color: var(--text-body);
   text-wrap: pretty;
   max-width: 78ch;
