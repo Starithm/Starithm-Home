@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Copy, Check, ExternalLink } from 'lucide-react';
+import { Copy, Check, ExternalLink, Share2 } from 'lucide-react';
 import { API_ENDPOINTS } from '@shared/lib/config';
 import { imageUrls, noticeAssets } from '@novatrace/lib/eventAssets';
 import { StarithmLoaderBlock } from '@shared/components/StarithmLoader';
@@ -450,8 +450,15 @@ function EventRecord({ canonicalId }: { canonicalId?: string }) {
       document.getElementById(`circ-${alertKey}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
   };
 
-  const copyLink = () => {
-    navigator.clipboard?.writeText(window.location.href);
+  /* Phones (and the installed app, which has no address bar) get the share sheet; elsewhere it copies. */
+  const canShare = typeof navigator !== 'undefined' && !!navigator.share && window.matchMedia?.('(pointer: coarse)').matches;
+  const copyLink = async () => {
+    const url = `${window.location.origin}${window.location.pathname}`;
+    if (canShare) {
+      try { await navigator.share({ title: event ? eventTitle(event) : document.title, url }); return; }
+      catch (e) { if ((e as Error).name === 'AbortError') return; }
+    }
+    navigator.clipboard?.writeText(url);
     setCopied(true);
     setTimeout(() => setCopied(false), 1600);
   };
@@ -574,7 +581,7 @@ function EventRecord({ canonicalId }: { canonicalId?: string }) {
         </Crumbs>
         <TopActions>
           <GhostButton onClick={copyLink}>
-            {copied ? <Check size={12} /> : <Copy size={12} />}{copied ? 'Copied' : 'Copy link'}
+            {copied ? <Check size={12} /> : canShare ? <Share2 size={12} /> : <Copy size={12} />}{copied ? 'Copied' : canShare ? 'Share' : 'Copy link'}
           </GhostButton>
           {isSignedIn ? <StarithmUserButton /> : (
             <SignInButton mode="modal" forceRedirectUrl={window.location.href}>

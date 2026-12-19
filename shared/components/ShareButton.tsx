@@ -1,0 +1,58 @@
+import { useState } from 'react';
+import styled from 'styled-components';
+import { Share2, Check, Copy } from 'lucide-react';
+
+/* "Share" for blog posts (the event page has its own Copy link / Share button). The installed app has no address bar, so there is no
+   other way to pass a page on. Uses the phone's share sheet when there is one (Android, iOS,
+   most mobile browsers), else copies the link. The URL is the page's own canonical address. */
+
+const Btn = styled.button`
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line-control);
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  cursor: pointer;
+  white-space: nowrap;
+  &:hover { border-color: var(--line-hover); color: var(--text-body); }
+`;
+
+interface Props {
+  title: string;
+  /** Defaults to the current page without its query string and hash. */
+  url?: string;
+  className?: string;
+}
+
+export function ShareButton({ title, url, className }: Props) {
+  const [copied, setCopied] = useState(false);
+  const href = url ?? `${window.location.origin}${window.location.pathname}`;
+  // The share sheet on touch devices (phones, the installed app); a desktop copies, as the event page does.
+  const canShare = !!navigator.share && !!window.matchMedia?.('(pointer: coarse)').matches;
+
+  const share = async (ev: React.MouseEvent) => {
+    ev.stopPropagation();
+    if (canShare) {
+      try { await navigator.share({ title, url: href }); return; }
+      catch (e) { if ((e as Error).name === 'AbortError') return; } // closed the sheet; anything else: copy instead
+    }
+    try {
+      await navigator.clipboard.writeText(href);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch { /* no clipboard (insecure context): nothing more to try */ }
+  };
+
+  return (
+    <Btn type="button" onClick={share} className={className} aria-label="Share this page">
+      {copied ? <Check size={13} /> : canShare ? <Share2 size={13} /> : <Copy size={13} />}
+      {copied ? 'Link copied' : canShare ? 'Share' : 'Copy link'}
+    </Btn>
+  );
+}
