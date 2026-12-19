@@ -16,19 +16,20 @@ import {
   RailPromptCta, RailNote, Content,
   MetaRow, SigPill, Kind, Headline, SubMeta,
   OriginNote,
-  SectionHead, SectionNote, Card, Prose, SummarySplit,
-  PosSplit, FieldGrid, Field, FieldLabel, FieldValue, FieldHint,
+  SectionHead, SectionNote, Card, Prose,
+  FieldGrid, Field, FieldLabel, FieldValue, FieldHint,
   Muted,
   Row, Stack, Topic, Phase, PayloadWrap, PayloadTable,
   Tabs, Tab, CircCard, CircHead, CircSummary, Chip, CircBody,
-  MeasureTable, ShowMore, MeasureNote, CircMeasures, TableWrap, Table, RawText, InlineActions,
+  MeasureTable, TableWrap, Table, RawText, InlineActions,
   Cite, CiteLabel, Empty, Figures, Figure,
-  UrlList, UrlLink, MiniLabel, CircGrid, CircId, CircFacility, CircDate,
+  UrlList, UrlLink, MiniLabel, CircFacility,
   MetaLine, TableHead, Disclaimer, SIGNIFICANCE, LocBlock, LocRow, LocStar,
   RedshiftPill, RedshiftNote, TriggerCards, TriggerName,
+  KindTag, TimeGrid, ValuesButton, ValuesPopup, HeadlineLede, Media, MediaPanel,
 } from '../styled_pages/EventRecord.styled';
 import { eventRedshifts, needsLabel, readRedshift, withoutRuledOut } from '../utils/redshift';
-import { EventCounterparts, counterpartsCount, hasCounterparts, type Counterparts, type Reported } from '../components/EventCounterparts';
+import { EventCounterparts, counterpartsCount, type Counterparts, type Reported } from '../components/EventCounterparts';
 import { eventLocalisations, bestLocalisation, instrumentsSeen, type Localisation, type PositionRow, type PositionSource } from '../utils/localisations';
 import { RecordSection, SectionToggle, SectionsProvider, useSections } from '../components/RecordSection';
 import { EventObservations } from '../components/EventObservations';
@@ -41,6 +42,7 @@ import { EventSourceProperties } from '../components/EventSourceProperties';
 import { EventKeyFacts } from '../components/EventKeyFacts';
 import { EventAsk } from '../components/EventAsk';
 import { SkyCutoutFigure } from '../components/SkyCutout';
+import { SKY_CUTOUT_MAX_ERR_DEG } from '@novatrace/lib/skyCutouts';
 import { keyFacts, type Energetics } from '../utils/keyFacts';
 import { photometryPoints, shownObservations, burstProperties, type CatalogValues, type ObservationRow } from '../utils/observations';
 import { swiftLinks } from '../utils/swift';
@@ -110,6 +112,10 @@ interface PublicEvent {
     instrument: string | null; alertKey: string; quote: string | null; separationDeg: number | null; reports: number } | null;
   partOf?: { canonicalId: string; name: string; noticeCount: number; circularCount: number; instruments: string[] } | null;
 }
+
+type TimelineItem =
+  | { kind: 'notice'; at: string | null; notice: Notice & { canonicalId?: string } }
+  | { kind: 'circular'; at: string | null; circular: Circular };
 
 interface GroupTrigger {
   canonicalId: string; name: string; sourceName: string | null; t0: string | null; noticeCount: number;
@@ -202,9 +208,6 @@ function fmtMeasure(v: string): string {
   return String(Number(n.toFixed(6)));
 }
 
-/* Rows shown in a collapsed card before "Show N more". Four keeps a dense list
-   scannable while still showing the values readers check first. */
-const PREVIEW_ROWS = 4;
 
 /** A measurement value as text. Extraction sometimes nests objects (an exposure as
  *  [{filter, time}, …]); String() rendered those as "[object Object]". */
@@ -301,19 +304,26 @@ const ORIGIN: Record<Origin, { kind: string; what: string; sky: boolean }> = {
   particles: { kind: 'Particles', what: 'charged particles around the spacecraft', sky: false },
   stellar: { kind: 'Stellar flare', what: 'a flare from a star', sky: true },
 };
-const NO_SKY = new Set(['position', 'counterparts']);
 
 /* The extraction-accuracy article. Later measurements are published as new parts; point this at the newest. */
 const ACCURACY_URL = '/blog/posts/how-accurate-is-starithm-extraction-part-2';
 
+/* The record's order (user, 2026-12-19). A section that has nothing to show renders no element, and the
+   rail lists only the ones on the page (`present`, read from the DOM once the record has rendered). */
 const SECTIONS = [
+  { id: 'sky', label: 'Sky and key metrics' },
   { id: 'summary', label: 'Summary' },
   { id: 'position', label: 'Position' },
-  { id: 'burst', label: 'Burst properties' },
   { id: 'observations', label: 'Observations' },
   { id: 'counterparts', label: 'Counterparts' },
-  { id: 'notices', label: 'Notices' },
-  { id: 'circulars', label: 'Circulars' },
+  { id: 'afterglow', label: 'Afterglow' },
+  { id: 'related', label: 'Related events' },
+  { id: 'burst', label: 'Burst properties' },
+  { id: 'source', label: 'Source properties' },
+  { id: 'lightcurve', label: 'X-ray light curve' },
+  { id: 'optical-lightcurve', label: 'Optical light curve' },
+  { id: 'icecat', label: 'IceCube' },
+  { id: 'timeline', label: 'Timeline' },
   { id: 'cite', label: 'Cite' },
 ];
 
@@ -350,10 +360,11 @@ function EventRecord({ canonicalId }: { canonicalId?: string }) {
   /* Figures whose image failed to load (Konus's GIFs are 404 at GCN): dropped with their count. */
   const [deadImages, setDeadImages] = useState<Set<string>>(new Set());
   const [openCirc, setOpenCirc] = useState<Set<string>>(new Set());
-  const [circView, setCircView] = useState<Record<string, 'parsed' | 'raw' | 'files'>>({});
-  /* Which collapsed cards have their measurement table expanded past PREVIEW_ROWS. */
-  const [valsOpen, setValsOpen] = useState<Set<string>>(new Set());
-  const [circFilter, setCircFilter] = useState<'all' | 'parsed' | 'tables'>('all');
+  const [circView, setCircView] = useState<Record<string, 'raw' | 'files'>>({});
+  /* The circular whose extracted values are shown in the small popup, if any. */
+  const [valuesOf, setValuesOf] = useState<string | null>(null);
+  /* Sections that rendered (some have nothing to show for an event): the rail lists only these. */
+  const [present, setPresent] = useState<Set<string>>(new Set(['summary']));
   const [coordFmt, setCoordFmt] = useState<'hms' | 'deg'>('hms');
   const contentRef = useRef<HTMLElement>(null);
 
@@ -399,12 +410,26 @@ function EventRecord({ canonicalId }: { canonicalId?: string }) {
       },
       { rootMargin: '-70px 0px -60% 0px' },
     );
+    const found = new Set<string>();
     SECTIONS.forEach(s => {
       const el = document.getElementById(s.id);
-      if (el) io.observe(el);
+      if (el) { io.observe(el); found.add(s.id); }
     });
+    setPresent(found);
     return () => io.disconnect();
   }, [event]);
+
+  /* The values popup closes on Escape or a click anywhere outside it. */
+  useEffect(() => {
+    if (!valuesOf) return;
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') setValuesOf(null); };
+    const click = (e: MouseEvent) => {
+      if (!(e.target as HTMLElement).closest?.('[data-values-popup]')) setValuesOf(null);
+    };
+    document.addEventListener('keydown', key);
+    document.addEventListener('mousedown', click);
+    return () => { document.removeEventListener('keydown', key); document.removeEventListener('mousedown', click); };
+  }, [valuesOf]);
 
   const toggle = (set: Set<string>, fn: (s: Set<string>) => void) => (id: string) => {
     const next = new Set(set);
@@ -419,8 +444,7 @@ function EventRecord({ canonicalId }: { canonicalId?: string }) {
 
   /* From the localisation table: show that circular's card, open, in place. */
   const openCircular = (alertKey: string) => {
-    expand('circulars');
-    setCircFilter('all');
+    expand('timeline');
     setOpenCirc(prev => new Set(prev).add(alertKey));
     requestAnimationFrame(() =>
       document.getElementById(`circ-${alertKey}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
@@ -452,28 +476,24 @@ function EventRecord({ canonicalId }: { canonicalId?: string }) {
   }, [event, seen]);
   const afterglow = seen.filter(x => x.role === 'counterpart').map(x => x.instrument);
 
-  const totalParsed = useMemo(
-    () => (event?.circulars || []).reduce(
-      (n, c) => n + scalarValues(c.data?.measurements).length + (readRedshift(c.data?.measurements) ? 1 : 0),
-      0,
-    ),
-    [event],
-  );
 
   /* Redshift is not an event field — it only ever arrives through a Circular.
      More than one entry means the circulars disagree. Values the event engine ruled out (a rejected
      candidate's host, energetics.ruledOut) are not the event's and are left out. */
   const redshifts = useMemo(() => withoutRuledOut(eventRedshifts(event?.circulars || []), event?.energetics?.ruledOut), [event]);
 
-  const circulars = useMemo(() => {
+  /* Notices and circulars in one list, newest first (user, 2026-12-19): the burst's story in the order it
+     was told. The burst's main page takes every matched trigger's notices. */
+  const items = useMemo<TimelineItem[]>(() => {
     if (!event) return [];
-    return event.circulars.filter(c => {
-      if (circFilter === 'all') return true;
-      const m = c.data?.measurements;
-      if (circFilter === 'tables') return Array.isArray(m?.tables) && m!.tables.length > 0;
-      return scalarValues(m).length > 0 || readRedshift(m) != null;
-    });
-  }, [event, circFilter]);
+    const notices: (Notice & { canonicalId?: string })[] = event.group?.notices ?? event.notices;
+    const all: TimelineItem[] = [
+      ...notices.map(n => ({ kind: 'notice' as const, at: n.producedAt || n.t0, notice: n })),
+      ...event.circulars.map(c => ({ kind: 'circular' as const, at: c.date, circular: c })),
+    ];
+    const ms = (s: string | null) => (s ? new Date(s).getTime() : -Infinity);
+    return all.sort((a, b) => ms(b.at) - ms(a.at));
+  }, [event]);
 
   if (loading) return <Page><StarithmLoaderBlock tone="dark" message="Loading event…" delay={0} fullscreen /></Page>;
   if (notFound || !event) return <Page><Empty style={{ padding: 40, textAlign: 'center' }}>Event not found.</Empty></Page>;
@@ -481,7 +501,6 @@ function EventRecord({ canonicalId }: { canonicalId?: string }) {
   const err = posErrorRadius(event.posErrorDeg);
   const sig = (event.aiSummary?.significance || 'medium').toLowerCase();
   /* The burst's main page lists every matched trigger's notices, each prefixed with its instrument. */
-  const timeline: (Notice & { canonicalId?: string })[] = event.group?.notices ?? event.notices;
   const sourceOf = new Map((event.group?.triggers ?? []).map(t => [t.canonicalId, t.sourceName ?? t.name]));
   const groupSource = (n: { canonicalId?: string }) => (n.canonicalId ? sourceOf.get(n.canonicalId) ?? null : null);
   /* One notice and no circulars: no model summary (decided 2026-11-16; the API sends none). */
@@ -499,9 +518,24 @@ function EventRecord({ canonicalId }: { canonicalId?: string }) {
   });
   const locRows = localisations.filter(l => l.errorDeg != null && (l.from.kind === 'circular' || tightest.get(l.instrument) === l));
 
+  const noticeCount = items.filter(i => i.kind === 'notice').length;
   const observationsCount = shownObservations(event.circulars, event.t0).obs.length;
   const burstCount = burstProperties(event.circulars, event.catalogValues).length;
   const noSky = !!event.origin && !ORIGIN[event.origin]?.sky;
+  /* The model's one-line headline under the name, the name itself taken off its front
+     ("GRB 261218D detected by…" → "Detected by…"). Model-written, so it never replaces the name. */
+  const lede = (() => {
+    const h = event.aiSummary?.headline?.trim();
+    if (!h || h === eventTitle(event)) return null;
+    const names = [event.name, event.primaryName, event.canonicalId].filter(Boolean) as string[];
+    let t = h;
+    for (const n of names) {
+      const re = new RegExp(`^${n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s*')}[\\s,:;–—-]*`, 'i');
+      if (re.test(t)) { t = t.replace(re, ''); break; }
+    }
+    return t ? t.charAt(0).toUpperCase() + t.slice(1) : null;
+  })();
+  const showSky = !noSky && event.raDeg != null && event.decDeg != null && err != null && err > 0 && err < SKY_CUTOUT_MAX_ERR_DEG;
   const facts = keyFacts({
     circulars: event.circulars,
     catalogs: event.catalogValues,
@@ -521,8 +555,7 @@ function EventRecord({ canonicalId }: { canonicalId?: string }) {
   const swift = swiftLinks(event.circulars);
   const counterpartsData: Counterparts = { reported: event.reportedCounterparts ?? null, crossMatch: event.crossMatch ?? null, optical: event.optical ?? null, catalog: event.catalog ?? null };
   const counts: Record<string, number | undefined> = {
-    notices: timeline.length,
-    circulars: event.circulars.length,
+    timeline: items.length,
     counterparts: counterpartsCount(counterpartsData) || undefined,
     observations: observationsCount || undefined,
     burst: burstCount || undefined,
@@ -555,8 +588,7 @@ function EventRecord({ canonicalId }: { canonicalId?: string }) {
         <Rail>
           <RailHead>On this record</RailHead>
           {/* Counterparts and Burst properties have no section when there is nothing to show, so no rail entry either. */}
-          {SECTIONS.filter(s => (s.id !== 'counterparts' || hasCounterparts(counterpartsData)) && (s.id !== 'burst' || burstCount > 0)
-            && !(noSky && NO_SKY.has(s.id))).map(s => (
+          {SECTIONS.filter(s => present.has(s.id)).map(s => (
             <RailLink
               key={s.id}
               $active={active === s.id}
@@ -566,7 +598,8 @@ function EventRecord({ canonicalId }: { canonicalId?: string }) {
               }}
             >
               {/* Only catalogued sources: what is known in the region, not candidates (EventCounterparts). */}
-              {s.id === 'counterparts' && !counterpartsCount(counterpartsData) ? 'Known sources' : s.label}
+              {s.id === 'counterparts' && !counterpartsCount(counterpartsData) ? 'Known sources'
+                : s.id === 'sky' && !showSky ? 'Key metrics' : s.label}
               {counts[s.id] != null && <RailCount>{counts[s.id]}</RailCount>}
             </RailLink>
           ))}
@@ -605,7 +638,9 @@ function EventRecord({ canonicalId }: { canonicalId?: string }) {
               )}
               {facilities.length > 0 && <span>· {facilities.join(' · ')}</span>}
             </MetaRow>
-            <Headline>{eventTitle(event)}</Headline>
+            {/* "GRB 261218D: <headline>" (user, 2026-12-19). The name stays mono and first; the model's line follows in
+                prose. The tab title and search snippet keep the bare name. */}
+            <Headline>{eventTitle(event)}{lede && <HeadlineLede>: {lede}</HeadlineLede>}</Headline>
             {mergedFrom && mergedFrom !== event.canonicalId && (
               <OriginNote>
                 <strong>{mergedFrom} was merged into this event.</strong> It was the same burst, so its notices are here.
@@ -619,7 +654,6 @@ function EventRecord({ canonicalId }: { canonicalId?: string }) {
                 <UrlLink as={Link} to={`/novatrace/events/${encodeURIComponent(event.partOf.canonicalId)}`}>{event.partOf.name}</UrlLink>.
               </OriginNote>
             )}
-            {event.aiSummary?.headline && event.aiSummary.headline !== eventTitle(event) && <SubMeta>{event.aiSummary.headline}</SubMeta>}
             <SubMeta>
               {event.t0 ? `T0 ${utcLong(event.t0)}` : 'T0 unknown'} · {event.noticeCount} notices ·{' '}
               {event.circularCount} circulars
@@ -642,23 +676,38 @@ function EventRecord({ canonicalId }: { canonicalId?: string }) {
             ))}
           </header>
 
+          {/* The sky at the position and the key metrics beside it, before the summary (user, 2026-12-19, from the
+              Skydex comparison). Both exist for nearly every event, unlike an afterglow, which stays by the
+              counterparts. The sky only when well localised (lib/skyCutouts.ts, shared with Ask Evren). */}
+          {(showSky || facts.length > 0) && (
+            <Media id="sky" $two={showSky && facts.length > 0}>
+              {showSky && (
+                <MediaPanel>
+                  <SkyCutoutFigure ra={event.raDeg!} dec={event.decDeg!} errDeg={err} />
+                </MediaPanel>
+              )}
+              {facts.length > 0 && (
+                <MediaPanel>
+                  <EventKeyFacts facts={facts} onOpenCircular={openCircular} />
+                </MediaPanel>
+              )}
+            </Media>
+          )}
+
           <RecordSection id="summary">
             <SectionHead>
               <SectionToggle>Summary</SectionToggle>
               <SectionNote>{event.aiSummary?.details ? 'Model-generated · unreviewed' : singleNotice ? 'From the notice' : 'Model-generated · unreviewed'}</SectionNote>
             </SectionHead>
             <Card>
-              <SummarySplit>
-                {event.aiSummary?.details
-                  ? <Prose>{event.aiSummary.details}</Prose>
-                  : singleNotice
-                    ? <Prose>
-                        One {event.notices[0]?.sourceName ?? ''} notice and no circulars yet, so there is nothing to summarise beyond
-                        what the notice reports, shown here. A summary is written once a circular reports on this event.
-                      </Prose>
-                    : <Empty>No summary generated for this event yet.</Empty>}
-                <EventKeyFacts facts={facts} onOpenCircular={openCircular} />
-              </SummarySplit>
+              {event.aiSummary?.details
+                ? <Prose>{event.aiSummary.details}</Prose>
+                : singleNotice
+                  ? <Prose>
+                      One {event.notices[0]?.sourceName ?? ''} notice and no circulars yet, so there is nothing to summarise beyond
+                      what the notice reports, shown here. A summary is written once a circular reports on this event.
+                    </Prose>
+                  : <Empty>No summary generated for this event yet.</Empty>}
             </Card>
             {/* Named by the event's name, never the model headline eventTitle falls back to. */}
             <EventAsk name={event.name || event.primaryName || event.canonicalId} kind={event.alertKind} />
@@ -677,8 +726,7 @@ function EventRecord({ canonicalId }: { canonicalId?: string }) {
             </SectionHead>
             <Card>
               {event.raDeg != null && event.decDeg != null ? (
-                <PosSplit>
-                  <div style={{ minWidth: 0 }}>
+                <div style={{ minWidth: 0 }}>
                   <FieldGrid>
                     <Field>
                       <FieldLabel>RA</FieldLabel>
@@ -764,10 +812,7 @@ function EventRecord({ canonicalId }: { canonicalId?: string }) {
                       </TableWrap>
                     </LocBlock>
                   )}
-                  </div>
-                  {/* the sky at the position, when it is well localised (lib/skyCutouts.ts, shared with Ask Evren) */}
-                  <SkyCutoutFigure ra={event.raDeg} dec={event.decDeg} errDeg={err} width={260} />
-                </PosSplit>
+                </div>
               ) : <Empty>No position reported.</Empty>}
 
               {swift && (
@@ -784,33 +829,21 @@ function EventRecord({ canonicalId }: { canonicalId?: string }) {
             </Card>
           </RecordSection>}
 
-          <EventBurstProperties circulars={event.circulars} catalogs={event.catalogValues} onOpenCircular={openCircular} />
-          <EventSourceProperties catalogs={event.catalogValues} />
-
-          <EventLightCurve curves={event.lightCurves} circulars={event.circulars} t0={event.t0} onOpenCircular={openCircular} />
-
-          <EventOpticalLightCurve curves={event.lightCurves as unknown as OpticalCurve[]} t0={event.t0} />
-
-          {/* The event's magnitudes from its own circulars: the Ask page's Afterglow chart, same component. */}
-          <EventAfterglow circulars={event.circulars} t0={event.t0} kind={event.alertKind ?? null} onOpenCircular={openCircular} />
-
-          <EventIceCat name={eventTitle(event)} notices={event.notices} />
-
           <EventObservations circulars={event.circulars} t0={event.t0} onOpenCircular={openCircular} />
 
           {!noSky && <EventCounterparts data={counterpartsData} t0={event.t0} onOpenCircular={openCircular}
             position={event.raDeg != null && event.decDeg != null ? { raDeg: event.raDeg, decDeg: event.decDeg, errorDeg: err } : null} />}
 
-          <RecordSection id="notices">
-            <SectionHead>
-              <SectionToggle>{event.group ? 'Triggers and notices' : 'Notice timeline'}</SectionToggle>
-              <SectionNote>
-                {event.group
-                  ? `${event.group.triggers.length} instruments triggered on this burst · ${timeline.length} notices`
-                  : `${event.notices.length} machine notices`}
-              </SectionNote>
-            </SectionHead>
-            {event.group && (
+          {/* The event's magnitudes from its own circulars: the Ask page's Afterglow chart, same component. */}
+          <EventAfterglow circulars={event.circulars} t0={event.t0} kind={event.alertKind ?? null} onOpenCircular={openCircular} />
+
+          {/* The other instruments' triggers matched to this burst (one page per burst). */}
+          {event.group && (
+            <RecordSection id="related">
+              <SectionHead>
+                <SectionToggle>Related events</SectionToggle>
+                <SectionNote>{event.group.triggers.length} instruments triggered on this burst</SectionNote>
+              </SectionHead>
               <TriggerCards>
                 {event.group.triggers.map(t => (
                   <Card key={t.canonicalId} style={{ padding: '12px 14px' }}>
@@ -826,172 +859,164 @@ function EventRecord({ canonicalId }: { canonicalId?: string }) {
                   </Card>
                 ))}
               </TriggerCards>
-            )}
-            <Stack>
-              {timeline.length === 0 && <Empty>No notices on this record.</Empty>}
-              {timeline.map(n => {
-                const open = openNotice.has(n.id);
-                const found = noticeAssets(n);
-                const assets = { ...found, images: found.images.filter(([, u]) => !deadImages.has(u)) };
-                const metrics = payloadFields(n.payload);
-                return (
-                  <div key={n.id}>
-                    <Row onClick={() => toggle(openNotice, setOpenNotice)(n.id)} aria-expanded={open}>
-                      <Muted>{tPlus(event.t0, n.producedAt || n.t0)}</Muted>
-                      <Topic>{groupSource(n) ? <><Muted>{groupSource(n)} · </Muted>{n.topic}</> : n.topic}</Topic>
-                      <span style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-                        {assets.images.length > 0 && <Chip>{assets.images.length} fig</Chip>}
-                        {assets.fits.length > 0 && <Chip>fits</Chip>}
-                        <Phase $final={(n.phase || '').toLowerCase() === 'final'}>{n.phase || 'notice'}</Phase>
-                      </span>
-                    </Row>
-                    {/* Figures show without expanding — the light curve is the fastest
-                        read on a notice, and hiding it behind a click meant most
-                        visitors never saw it. */}
-                    {assets.images.length > 0 && (
-                      <Figures>
-                        {assets.images.map(([label, u]) => (
-                          <Figure key={u} href={u} target="_blank" rel="noopener noreferrer">
-                            <img src={u} alt={label} loading="lazy"
-                              onError={() => setDeadImages(prev => new Set(prev).add(u))} />
-                            <figcaption>{label || fileName(u)}</figcaption>
-                          </Figure>
-                        ))}
-                      </Figures>
-                    )}
-                    {/* A light curve that is a page, not an image (CALET), shows as a link. */}
-                    {assets.pages.length > 0 && (
-                      <InlineActions style={{ padding: '0 18px 10px' }}>
-                        {assets.pages.map(([label, u]) => (
-                          <GhostButton key={u} as="a" href={u} target="_blank" rel="noopener noreferrer">
-                            {label} <ExternalLink size={11} />
-                          </GhostButton>
-                        ))}
-                      </InlineActions>
-                    )}
-                    {open && assets.fits.length > 0 && (
-                      <InlineActions style={{ padding: '0 0 10px' }}>
-                        {assets.fits.map(([label, u]) => (
-                          <GhostButton key={u} as="a" href={u} target="_blank" rel="noopener noreferrer">
-                            {label || 'fits'} <ExternalLink size={11} />
-                          </GhostButton>
-                        ))}
-                      </InlineActions>
-                    )}
-                    {open && (
-                      metrics.length > 0 ? (
-                        <PayloadWrap>
-                          <PayloadTable>
-                            <tbody>
-                              {metrics.map(([k, v]) => (
-                                <tr key={k}>
-                                  <td>{k.replace(/_/g, ' ')}</td>
-                                  <td>
-                                    {/^https?:\/\//i.test(v)
-                                      ? <a href={v} target="_blank" rel="noopener noreferrer">{v}</a>
-                                      : v}
-                                  </td>
-                                </tr>
-                              ))}
-                            </tbody>
-                          </PayloadTable>
-                        </PayloadWrap>
-                      ) : (
-                        <PayloadWrap><Empty>No payload fields.</Empty></PayloadWrap>
-                      )
-                    )}
-                  </div>
-                );
-              })}
-            </Stack>
-          </RecordSection>
+            </RecordSection>
+          )}
 
-          <RecordSection id="circulars">
+          <EventBurstProperties circulars={event.circulars} catalogs={event.catalogValues} onOpenCircular={openCircular} />
+          <EventSourceProperties catalogs={event.catalogValues} />
+
+          <EventLightCurve curves={event.lightCurves} circulars={event.circulars} t0={event.t0} onOpenCircular={openCircular} />
+
+          <EventOpticalLightCurve curves={event.lightCurves as unknown as OpticalCurve[]} t0={event.t0} />
+
+          <EventIceCat name={eventTitle(event)} notices={event.notices} />
+
+          <RecordSection id="timeline">
             <SectionHead>
-              <SectionToggle>Circulars</SectionToggle>
+              <SectionToggle>Timeline</SectionToggle>
               <SectionNote>
-                {circulars.length} of {event.circulars.length}
-                {totalParsed > 0 && ` · ${totalParsed} values parsed from text`}
-                {' · summaries model-generated: the authors\u2019 findings and interpretations, not Starithm\u2019s'}
+                {noticeCount} notice{noticeCount === 1 ? '' : 's'} · {event.circulars.length} circular{event.circulars.length === 1 ? '' : 's'} · newest first
+                {event.circulars.length > 0 && ' · circular summaries are model-generated: the authors’ findings, not Starithm’s'}
               </SectionNote>
             </SectionHead>
-            <Tabs>
-              {(['all', 'parsed', 'tables'] as const).map(f => (
-                <Tab key={f} $active={circFilter === f} onClick={() => setCircFilter(f)}>
-                  {f === 'all' ? 'All' : f === 'parsed' ? 'With values' : 'With tables'}
-                </Tab>
-              ))}
-            </Tabs>
             <Stack>
-              {circulars.length === 0 && <Empty>No circulars match this filter.</Empty>}
-              {circulars.map(c => {
+              {items.length === 0 && <Empty>No notices or circulars on this record yet.</Empty>}
+              {items.map(item => {
+                if (item.kind === 'notice') {
+                  const n = item.notice;
+                  const open = openNotice.has(n.id);
+                  const found = noticeAssets(n);
+                  const assets = { ...found, images: found.images.filter(([, u]) => !deadImages.has(u)) };
+                  const metrics = payloadFields(n.payload);
+                  return (
+                    <div key={`n-${n.id}`}>
+                      <Row onClick={() => toggle(openNotice, setOpenNotice)(n.id)} aria-expanded={open}>
+                        <Muted>{tPlus(event.t0, n.producedAt || n.t0)}</Muted>
+                        <Topic>
+                          <KindTag $kind="notice">Notice</KindTag>
+                          {groupSource(n) ? <><Muted>{groupSource(n)} · </Muted>{noticeTopic(n.topic)}</> : noticeTopic(n.topic)}
+                        </Topic>
+                        <span style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+                          {assets.images.length > 0 && <Chip>{assets.images.length} fig</Chip>}
+                          {assets.fits.length > 0 && <Chip>fits</Chip>}
+                          {n.phase && <Phase $final={n.phase.toLowerCase() === 'final'}>{n.phase}</Phase>}
+                        </span>
+                      </Row>
+                      {/* Figures show without expanding: the light curve is the fastest read on a notice. */}
+                      {assets.images.length > 0 && (
+                        <Figures style={{ padding: '0 18px' }}>
+                          {assets.images.map(([label, u]) => (
+                            <Figure key={u} href={u} target="_blank" rel="noopener noreferrer">
+                              <img src={u} alt={label} loading="lazy"
+                                onError={() => setDeadImages(prev => new Set(prev).add(u))} />
+                              <figcaption>{label || fileName(u)}</figcaption>
+                            </Figure>
+                          ))}
+                        </Figures>
+                      )}
+                      {/* A light curve that is a page, not an image (CALET), shows as a link. */}
+                      {assets.pages.length > 0 && (
+                        <InlineActions style={{ padding: '0 18px 10px' }}>
+                          {assets.pages.map(([label, u]) => (
+                            <GhostButton key={u} as="a" href={u} target="_blank" rel="noopener noreferrer">
+                              {label} <ExternalLink size={11} />
+                            </GhostButton>
+                          ))}
+                        </InlineActions>
+                      )}
+                      {open && assets.fits.length > 0 && (
+                        <InlineActions style={{ padding: '0 18px 10px' }}>
+                          {assets.fits.map(([label, u]) => (
+                            <GhostButton key={u} as="a" href={u} target="_blank" rel="noopener noreferrer">
+                              {label || 'fits'} <ExternalLink size={11} />
+                            </GhostButton>
+                          ))}
+                        </InlineActions>
+                      )}
+                      {open && (
+                        metrics.length > 0 ? (
+                          <PayloadWrap>
+                            <PayloadTable>
+                              <tbody>
+                                {metrics.map(([k, v]) => (
+                                  <tr key={k}>
+                                    <td>{k.replace(/_/g, ' ')}</td>
+                                    <td>{/^https?:\/\//i.test(v) ? <a href={v} target="_blank" rel="noopener noreferrer">{v}</a> : v}</td>
+                                  </tr>
+                                ))}
+                              </tbody>
+                            </PayloadTable>
+                          </PayloadWrap>
+                        ) : <PayloadWrap><Empty>No payload fields.</Empty></PayloadWrap>
+                      )}
+                    </div>
+                  );
+                }
+
+                const c = item.circular;
                 const open = openCirc.has(c.alertKey);
-                const view = circView[c.alertKey] || 'parsed';
+                const view = circView[c.alertKey] || 'raw';
                 const vals = scalarValues(c.data?.measurements);
-                const showAll = valsOpen.has(c.alertKey);
                 const z = readRedshift(c.data?.measurements);
-                const tables: Array<Record<string, any>> = Array.isArray(c.data?.measurements?.tables)
-                  ? c.data!.measurements!.tables : [];
+                const tables: Array<Record<string, any>> = Array.isArray(c.data?.measurements?.tables) ? c.data!.measurements!.tables : [];
+                const nValues = vals.length + (z ? 1 : 0) + tables.length;
                 const author = c.data?.basic_data?.author;
                 const figs = imageUrls(c.data?.urls);
                 const urls = (c.data?.urls || []).filter(u => typeof u === 'string' && /^https?:\/\//i.test(u));
+                const cols = Array.from(new Set(tables.flatMap(r => Object.keys(r))));
                 return (
-                  <CircCard key={c.alertKey} id={`circ-${c.alertKey}`} $open={open}>
+                  <CircCard key={`c-${c.alertKey}`} id={`circ-${c.alertKey}`} $open={open}>
                     <CircHead onClick={() => toggle(openCirc, setOpenCirc)(c.alertKey)} aria-expanded={open}>
-                      <CircGrid>
-                        <CircId>{c.alertKey}</CircId>
-                        <CircFacility>{(c.data?.telescopes?.facilities || [])[0] || '—'}</CircFacility>
-                        <CircSummary>{c.summary}</CircSummary>
-                        {/* Measurements ride in their own grid column beside the summary, filling
-                            space the capped prose leaves. Clicking the cell still toggles the card;
-                            only Show more stops propagation. */}
-                        <CircMeasures>
-                          {!open && (vals.length > 0 || z) && (
-                            <>
-                              <MiniLabel style={{ margin: '0 0 4px' }}>Extracted</MiniLabel>
-                              <MeasureTable>
-                                <tbody>
-                                  {z && (
-                                    <tr className="z">
-                                      <td className="k">redshift</td>
-                                      <td className="v">{z.display}</td>
-                                    </tr>
-                                  )}
-                                  {(showAll ? vals : vals.slice(0, PREVIEW_ROWS)).map(([k, v]) => (
-                                    <tr key={k}>
-                                      <td className="k">{k}</td>
-                                      <td className="v">{fmtMeasure(v)}</td>
-                                    </tr>
-                                  ))}
-                                </tbody>
-                              </MeasureTable>
-                              {vals.length > PREVIEW_ROWS && (
-                                <ShowMore
-                                  onClick={e => {
-                                    e.stopPropagation();   /* the cell toggles the card; this must not */
-                                    setValsOpen(s => {
-                                      const n = new Set(s);
-                                      n.has(c.alertKey) ? n.delete(c.alertKey) : n.add(c.alertKey);
-                                      return n;
-                                    });
-                                  }}
-                                >
-                                  {showAll ? 'Show less' : `Show ${vals.length - PREVIEW_ROWS} more`}
-                                </ShowMore>
-                              )}
-                              {tables.length > 0 && (
-                                <MeasureNote>+ {tables.length} row table in Parsed view</MeasureNote>
-                              )}
-                            </>
-                          )}
-                        </CircMeasures>
+                      <TimeGrid $pad={nValues > 0}>
+                        <Muted>{tPlus(event.t0, c.date)}</Muted>
+                        <div style={{ minWidth: 0 }}>
+                          <div>
+                            <KindTag $kind="circular">GCN {c.alertKey.replace(/^GCN-/, '')}</KindTag>
+                            <CircFacility>{(c.data?.telescopes?.facilities || [])[0] || ''}</CircFacility>
+                          </div>
+                          <CircSummary style={{ marginTop: 4 }}>{c.summary}</CircSummary>
+                        </div>
                         <span style={{ display: 'flex', gap: 6 }}>
                           {(c.tags || []).slice(0, 2).map(tg => <Chip key={tg}>{tg}</Chip>)}
                           {figs.length > 0 && <Chip>{figs.length} fig</Chip>}
                         </span>
-                        <CircDate>{tPlus(event.t0, c.date)}</CircDate>
-                      </CircGrid>
+                      </TimeGrid>
                     </CircHead>
+
+                    {/* The values read from the circular: a small popup, not part of the card (user, 2026-12-19). */}
+                    {nValues > 0 && (
+                      <ValuesButton type="button" data-values-popup aria-expanded={valuesOf === c.alertKey}
+                        onClick={() => setValuesOf(v => (v === c.alertKey ? null : c.alertKey))}>
+                        Values · {vals.length + (z ? 1 : 0) + (tables.length ? 1 : 0)}
+                      </ValuesButton>
+                    )}
+                    {valuesOf === c.alertKey && (
+                      <ValuesPopup data-values-popup role="dialog" aria-label={`Values extracted from GCN ${c.alertKey.replace(/^GCN-/, '')}`}>
+                        {(vals.length > 0 || z) && (
+                          <MeasureTable>
+                            <tbody>
+                              {z && <tr className="z"><td className="k">redshift</td><td className="v">{z.display}</td></tr>}
+                              {vals.map(([k, v]) => <tr key={k}><td className="k">{k}</td><td className="v">{fmtMeasure(v)}</td></tr>)}
+                            </tbody>
+                          </MeasureTable>
+                        )}
+                        {tables.length > 0 && (
+                          <div>
+                            <TableHead>
+                              <span>{tables.length} rows</span>
+                              <GhostButton onClick={() => navigator.clipboard?.writeText(toCsv(tables))}>Copy CSV</GhostButton>
+                            </TableHead>
+                            <TableWrap style={{ marginTop: 0 }}>
+                              <Table>
+                                <thead><tr>{cols.map(col => <th key={col}>{col}</th>)}</tr></thead>
+                                <tbody>{tables.map((r, i) => <tr key={i}>{cols.map(col => <td key={col}>{String(r[col] ?? '')}</td>)}</tr>)}</tbody>
+                              </Table>
+                            </TableWrap>
+                          </div>
+                        )}
+                        <Disclaimer>Read from the circular by a model: check against the text before use.</Disclaimer>
+                      </ValuesPopup>
+                    )}
 
                     {figs.length > 0 && (
                       <div style={{ padding: '0 18px 14px' }}>
@@ -1008,95 +1033,32 @@ function EventRecord({ canonicalId }: { canonicalId?: string }) {
                     {open && (
                       <CircBody>
                         <InlineActions>
-                          <Tab $active={view === 'parsed'} onClick={() => setCircView(s => ({ ...s, [c.alertKey]: 'parsed' }))}>
-                            Parsed{vals.length + (z ? 1 : 0) ? ` · ${vals.length + (z ? 1 : 0)}` : ''}
-                          </Tab>
-                          <Tab $active={view === 'raw'} onClick={() => setCircView(s => ({ ...s, [c.alertKey]: 'raw' }))}>
-                            Raw text
-                          </Tab>
+                          <Tab $active={view === 'raw'} onClick={() => setCircView(s => ({ ...s, [c.alertKey]: 'raw' }))}>Text</Tab>
                           {urls.length > 0 && (
                             <Tab $active={view === 'files'} onClick={() => setCircView(s => ({ ...s, [c.alertKey]: 'files' }))}>
                               URLs · {urls.length}
                             </Tab>
                           )}
+                          <UrlLink href={`https://gcn.nasa.gov/circulars/${c.alertKey.replace(/^GCN-/, '')}`} target="_blank" rel="noopener noreferrer"
+                            style={{ marginLeft: 'auto' }}>
+                            on gcn.nasa.gov <ExternalLink size={11} />
+                          </UrlLink>
                         </InlineActions>
-
-                        {view === 'parsed' ? (
-                          <>
-                            {(vals.length > 0 || z) && <MiniLabel>Extracted</MiniLabel>}
-                            {(vals.length > 0 || z) && (
-                              <MeasureTable>
-                                <tbody>
-                                  {z && (
-                                    <tr className="z">
-                                      <td className="k">redshift</td>
-                                      <td className="v">{z.display}</td>
-                                    </tr>
-                                  )}
-                                  {vals.map(([k, v]) => (
-                                    <tr key={k}>
-                                      <td className="k">{k}</td>
-                                      <td className="v">{fmtMeasure(v)}</td>
-                                    </tr>
-                                  ))}
-                                </tbody>
-                              </MeasureTable>
-                            )}
-                            {tables.map((_, ti) => {
-                              const rows = tables;
-                              if (ti > 0) return null;
-                              const cols = Array.from(new Set(rows.flatMap(r => Object.keys(r))));
-                              return (
-                                <div key="tbl">
-                                  <TableHead>
-                                    <span>{rows.length} points</span>
-                                    <GhostButton onClick={() => navigator.clipboard?.writeText(toCsv(rows))}>
-                                      Copy CSV
-                                    </GhostButton>
-                                  </TableHead>
-                                  <TableWrap style={{ marginTop: 0 }}>
-                                    <Table>
-                                      <thead><tr>{cols.map(col => <th key={col}>{col}</th>)}</tr></thead>
-                                      <tbody>
-                                        {rows.map((r, i) => (
-                                          <tr key={i}>{cols.map(col => <td key={col}>{String(r[col] ?? '')}</td>)}</tr>
-                                        ))}
-                                      </tbody>
-                                    </Table>
-                                  </TableWrap>
-                                </div>
-                              );
-                            })}
-                            {vals.length === 0 && tables.length === 0 && (
-                              <Empty>No numeric values in this circular — narrative only.</Empty>
-                            )}
-                            {author?.name && (
-                              <MetaLine>
-                                <MiniLabel style={{ margin: 0 }}>Authors</MiniLabel>
-                                <span>{author.name}{author.institution && <em> — {author.institution}</em>}</span>
-                              </MetaLine>
-                            )}
-                            <Disclaimer>
-                              Values are model-parsed from the circular text — check against Raw text before use.
-                            </Disclaimer>
-                          </>
-                        ) : view === 'files' ? (
-                          urls.length > 0 ? (
-                            <UrlList>
-                              {urls.map((u, i) => (
-                                <React.Fragment key={u}>
-                                  <UrlLink href={u} target="_blank" rel="noopener noreferrer" title={u}>
-                                    {fileName(u) || hostOf(u)}
-                                  </UrlLink>
-                                  {i < urls.length - 1 && ', '}
-                                </React.Fragment>
-                              ))}
-                            </UrlList>
-                          ) : <Empty>No links on this circular.</Empty>
-                        ) : (
-                          c.data?.raw
-                            ? <RawText>{c.data.raw}</RawText>
-                            : <Empty>Raw text not stored for this circular.</Empty>
+                        {view === 'files' ? (
+                          <UrlList>
+                            {urls.map((u, i) => (
+                              <React.Fragment key={u}>
+                                <UrlLink href={u} target="_blank" rel="noopener noreferrer" title={u}>{fileName(u) || hostOf(u)}</UrlLink>
+                                {i < urls.length - 1 && ', '}
+                              </React.Fragment>
+                            ))}
+                          </UrlList>
+                        ) : c.data?.raw ? <RawText>{c.data.raw}</RawText> : <Empty>Text not stored for this circular.</Empty>}
+                        {author?.name && (
+                          <MetaLine>
+                            <MiniLabel style={{ margin: 0 }}>Authors</MiniLabel>
+                            <span>{author.name}{author.institution && <em> — {author.institution}</em>}</span>
+                          </MetaLine>
                         )}
                       </CircBody>
                     )}
@@ -1145,4 +1107,3 @@ function EventAfterglow({ circulars, t0, kind, onOpenCircular }: {
   if (!points.length) return null;
   return <RecordSection id="afterglow"><AskAfterglow points={points} kind={kind} onOpen={onOpenCircular} /></RecordSection>;
 }
-

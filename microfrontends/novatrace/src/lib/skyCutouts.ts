@@ -19,16 +19,26 @@ function galacticLat(ra: number, dec: number): number {
 }
 
 /* In the order to try:
-   - Legacy Surveys DR10 (deep, colour) only where it has data: outside its footprint it returns a blank or
-     one-band image rather than an error, so the choice is by position (the plane and the far south excluded).
+   - CDS hips2fits Pan-STARRS (colour) north of −30°, its footprint. It was last while CDS was down
+     (2026-11-12, a cybersecurity incident); it answers again (checked 2026-12-19), so it is first again.
+   - Legacy Surveys DR10 (deep, colour) only south of −30°, where Pan-STARRS has no data, and only where
+     DR10 has data: outside its footprint it returns a blank or one-band image rather than an error, so the
+     choice is by position (the plane and the far south excluded). North of −30° it was tried first and gave
+     a blank grey square at GRB 261218D (Dec +77°), which passed the footprint test.
    - NASA SkyView DSS2 red: the whole sky, black and white.
-   - CDS hips2fits Pan-STARRS: the original source. Down since 2026-11-12 (CDS cybersecurity incident,
-     cds.unistra.fr); kept last so it is used again if the others fail once CDS is back.
    All are square, `fov` degrees across, centred on the position. */
 export function skyCutouts(ra: number, dec: number, fov: number): SkyCutout[] {
   const at = `${ra.toFixed(4)}°, ${dec >= 0 ? '+' : ''}${dec.toFixed(4)}°`;
   const out: SkyCutout[] = [];
-  if (dec >= -65 && Math.abs(galacticLat(ra, dec)) >= 20) {
+  if (dec >= -30) {
+    out.push({
+      key: 'sky-hips',
+      src: `https://alasky.cds.unistra.fr/hips-image-services/hips2fits?hips=CDS%2FP%2FPanSTARRS%2FDR1%2Fcolor-z-zg-g&width=400&height=400&fov=${fov}&projection=TAN&coordsys=icrs&ra=${ra}&dec=${dec}&format=jpg`,
+      caption: `Pan-STARRS · ${at}`,
+      credit: 'Pan-STARRS via CDS hips2fits',
+    });
+  }
+  if (dec < -30 && dec >= -65 && Math.abs(galacticLat(ra, dec)) >= 20) {
     out.push({
       key: 'sky-legacy',
       src: `https://www.legacysurvey.org/viewer/cutout.jpg?ra=${ra}&dec=${dec}&layer=ls-dr10&pixscale=${((fov * 3600) / 400).toFixed(3)}&size=400`,
@@ -43,12 +53,6 @@ export function skyCutouts(ra: number, dec: number, fov: number): SkyCutout[] {
     src: `https://skyview.gsfc.nasa.gov/current/cgi/runquery.pl?Survey=DSS2+Red&Position=${ra},${dec}&Size=${fov}&Pixels=400&Return=JPEG`,
     caption: `DSS2 red · NASA SkyView · ${at}`,
     credit: 'DSS2 via NASA SkyView',
-  });
-  out.push({
-    key: 'sky-hips',
-    src: `https://alasky.cds.unistra.fr/hips-image-services/hips2fits?hips=CDS%2FP%2FPanSTARRS%2FDR1%2Fcolor-z-zg-g&width=400&height=400&fov=${fov}&projection=TAN&coordsys=icrs&ra=${ra}&dec=${dec}&format=jpg`,
-    caption: `Pan-STARRS · ${at}`,
-    credit: 'Pan-STARRS via CDS hips2fits',
   });
   return out;
 }
