@@ -7,7 +7,7 @@ import { Home, List, BookOpen } from 'lucide-react';
    the desktop keep their page headers; nothing here renders there. Alerts can join as a fifth tab. */
 
 /* Evren's tab icon (user's pick, 2026-12-19): a speech bubble with a four-point spark. Same 24px line style as
-   the lucide icons beside it; when the tab is active the spark fills with the brand yellow (the logo's dot). */
+   the lucide icons beside it; no colour fill when active (user, 2026-12-19), only the bolder stroke like the other tabs. */
 function EvrenIcon({ size = 22 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}
@@ -53,7 +53,6 @@ const Tab = styled(Link)<{ $on: boolean }>`
   color: ${p => (p.$on ? 'var(--text-body)' : 'var(--text-faint)')};
   -webkit-tap-highlight-color: transparent;
   svg { stroke-width: ${p => (p.$on ? 2.4 : 1.8)}; }
-  ${p => p.$on && `svg .spark { fill: var(--starithm-selective-yellow); stroke: var(--starithm-selective-yellow); }`}
 `;
 
 const standalone = () =>
