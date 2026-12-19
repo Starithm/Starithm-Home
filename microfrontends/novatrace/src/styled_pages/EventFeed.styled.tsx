@@ -104,13 +104,15 @@ export const Tags = styled.div`
   margin-top: 9px;
 `;
 
-export const Tag = styled.span<{ $good?: boolean }>`
+/* $good: violet accent (Well-localised). $hot: brand yellow (Active follow-up), so the two read apart. */
+export const Tag = styled.span<{ $good?: boolean; $hot?: boolean }>`
   font-family: var(--font-mono);
   font-size: 10.5px;
   padding: 2px 7px;
   border-radius: 999px;
-  border: 1px solid ${p => (p.$good ? 'var(--accent-border)' : 'var(--line-control)')};
-  color: ${p => (p.$good ? 'var(--accent-text)' : 'var(--text-secondary)')};
+  border: 1px solid ${p => (p.$hot ? 'color-mix(in srgb, var(--starithm-selective-yellow) 45%, transparent)'
+    : p.$good ? 'var(--accent-border)' : 'var(--line-control)')};
+  color: ${p => (p.$hot ? 'var(--starithm-selective-yellow)' : p.$good ? 'var(--accent-text)' : 'var(--text-secondary)')};
   white-space: nowrap;
 `;
 
