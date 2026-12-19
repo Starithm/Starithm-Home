@@ -7,7 +7,7 @@ import { posErrorRadius, formatSeparation } from '../utils/sky';
 import { useSkyCutout } from '../lib/skyCutouts';
 import {
   Feed, DayLabel, Post, PostHead, Avatar, AvatarStack, Mini, Name, Byline, With, Tags, Tag, Headline, Sky, Update, UpdateHead,
-  Meta, Quiet, QuietHead, QuietToggle, QuietRow, Dot, Faint, Right, Empty, Also, ViewBar,
+  Meta, Quiet, QuietHead, QuietToggle, QuietRow, Dot, Faint, Right, Empty, Also, ViewBar, SkyWrap, SkyNote,
 } from '../styled_pages/EventFeed.styled';
 
 /* The event list as a feed at phone width (browser and installed app); the desktop keeps
@@ -27,7 +27,8 @@ const initials = (name: string) => {
   return (w.length > 1 ? w[0][0] + w[1][0] : base.replace(/[^A-Za-z0-9]/g, '').slice(0, 2)).toUpperCase();
 };
 const sameInstrument = (a: string, b: string) => {
-  const k = (x: string) => x.toLowerCase().replace(/[^a-z0-9]/g, '').replace('gammarayburstmonitor', 'gbm');
+  // 'Fermi Gamma-ray Burst Monitor (GBM)' = 'Fermi GBM': drop a bracketed abbreviation before comparing.
+  const k = (x: string) => x.toLowerCase().replace(/\s*\([^)]*\)\s*$/, '').replace(/[^a-z0-9]/g, '').replace('gammarayburstmonitor', 'gbm');
   return k(a) === k(b);
 };
 
@@ -217,7 +218,12 @@ function FeedPost({ e, also, hrefFor }: { e: Event; also: Event[]; hrefFor: (e: 
         </Tags>
       )}
       {text && <Headline>{text}</Headline>}
-      {cutout && <Sky src={cutout.src} alt={cutout.caption} loading="lazy" onError={onError} />}
+      {cutout && (
+        <SkyWrap>
+          <Sky src={cutout.src} alt={cutout.caption} loading="lazy" onError={onError} />
+          <SkyNote>Archive image of this position · {cutout.credit.replace(/ via .*$/, '')}</SkyNote>
+        </SkyWrap>
+      )}
       {lc && e.headline && (
         <Update>
           <UpdateHead>{gcnLabel(lc.key)} · {getTimeAgo(new Date(lc.date))}</UpdateHead>
