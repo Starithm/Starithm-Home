@@ -10,9 +10,10 @@ import { GOLD, PLATINUM, platinumA as line, mono } from '@shared/theme/brand';
  * Colours are the Starithm palette (the reference already used it).
  */
 
-const BG = '#0E0B16';
+/* Same near-black as the events list (EventLevelContainer), so going list → event doesn't change the ground (user, 2026-12-19). */
+const BG = '#0a0a0f';
 /* The design tints surfaces with alpha platinum over the page rather than filling
-   them with a solid colour — so rows read as a lift off #0E0B16, not as a
+   them with a solid colour — so rows read as a lift off the page black, not as a
    different (slightly violet) material. */
 const SUNKEN = 'rgba(231, 223, 221, 0.05)';
 /* Veronica, muted for this page: same hue as --starithm-veronica-dark (283.6°),
