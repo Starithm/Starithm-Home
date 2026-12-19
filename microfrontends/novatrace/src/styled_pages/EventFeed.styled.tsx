@@ -45,6 +45,41 @@ export const Avatar = styled.div<{ $color: string }>`
   color: ${p => p.$color};
 `;
 
+/* Kind avatar with up to two observer bubbles overlapping its lower right, like a collab post. */
+export const AvatarStack = styled.div`
+  position: relative;
+  flex: none;
+  display: flex;
+  align-items: flex-end;
+  align-self: flex-start;
+  & > :nth-child(n + 2) { margin-left: -12px; }
+  & > :nth-child(2) { margin-bottom: -4px; }
+`;
+
+export const Mini = styled.span`
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  background: var(--surface-raised);
+  border: 2px solid var(--background);
+`;
+
+export const With = styled.div`
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-faint);
+  margin-top: 1px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+`;
+
 export const Name = styled.div`
   font-family: var(--font-mono);
   font-weight: 600;

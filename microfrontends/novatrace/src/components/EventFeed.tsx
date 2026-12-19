@@ -5,7 +5,7 @@ import { getTimeAgo } from '../utils/duration';
 import { posErrorRadius, formatSeparation } from '../utils/sky';
 import { useSkyCutout } from '../lib/skyCutouts';
 import {
-  Feed, DayLabel, Post, PostHead, Avatar, Name, Byline, Tags, Tag, Headline, Sky, Update, UpdateHead,
+  Feed, DayLabel, Post, PostHead, Avatar, AvatarStack, Mini, Name, Byline, With, Tags, Tag, Headline, Sky, Update, UpdateHead,
   Meta, Quiet, QuietHead, QuietToggle, QuietRow, Dot, Faint, Right, Empty,
 } from '../styled_pages/EventFeed.styled';
 
@@ -16,6 +16,19 @@ import {
 
 const WELL_LOCALISED_DEG = 10 / 60; // the same cut as the AlertComparison watch rule
 const QUIET_SHOWN = 3;
+const ACTIVE_MIN_CIRCULARS = 6;      // "more than 5"
+const ACTIVE_WITHIN_MS = 72 * 3600e3; // and a circular in the last 3 days
+
+/* Two letters for an observer bubble: "MASTER-Tunka" → MT, "SVOM/C-GFT" → CG, "TNG" → TN. */
+const initials = (name: string) => {
+  const base = name.split('/').pop() || name;
+  const w = base.split(/[^A-Za-z0-9]+/).filter(Boolean);
+  return (w.length > 1 ? w[0][0] + w[1][0] : base.replace(/[^A-Za-z0-9]/g, '').slice(0, 2)).toUpperCase();
+};
+const sameInstrument = (a: string, b: string) => {
+  const k = (x: string) => x.toLowerCase().replace(/[^a-z0-9]/g, '').replace('gammarayburstmonitor', 'gbm');
+  return k(a) === k(b);
+};
 
 const AVATAR: Record<string, string> = { grb: 'GRB', gw: 'GW', neutrino: 'ν', xray: 'X', frb: 'FRB' };
 
@@ -67,7 +80,7 @@ export function EventFeed({ events, hrefFor }: Props) {
   return (
     <Feed>
       {days.map(g => (
-        <section key={g.day}>
+        (g.posts.length + g.quiet.length > 0) && <section key={g.day}>
           <DayLabel>{g.day === 'unknown' ? 'No trigger time' : dayLabel(g.day)}</DayLabel>
           {g.quiet.length > 0 && <QuietBlock events={g.quiet} hrefFor={hrefFor} />}
           {g.posts.map(e => <FeedPost key={e.canonicalId || e.id} e={e} href={hrefFor(e)} />)}
@@ -113,23 +126,33 @@ function FeedPost({ e, href }: { e: Event; href: string }) {
   const lc = e.latestCircular;
   const text = e.headline || (lc ? firstSentence(lc.summary) : null);
   const n = e.circularCount ?? 0;
+  const others = (e.observers ?? []).filter(o => !e.sourceName || !sameInstrument(o, e.sourceName));
+  const active = n >= ACTIVE_MIN_CIRCULARS && !!lc && Date.now() - new Date(lc.date).getTime() < ACTIVE_WITHIN_MS;
+  const kindTag = !AVATAR[kindKey(e.alertKind)];
 
   return (
     <Post onClick={() => { window.location.href = href; }}>
       <PostHead>
-        <Avatar $color={colour}>{AVATAR[kindKey(e.alertKind)] ?? kindLabel(e.alertKind).slice(0, 3).toUpperCase()}</Avatar>
+        <AvatarStack>
+          <Avatar $color={colour}>{AVATAR[kindKey(e.alertKind)] ?? kindLabel(e.alertKind).slice(0, 3).toUpperCase()}</Avatar>
+          {others.slice(0, 2).map(o => <Mini key={o} title={o}>{initials(o)}</Mini>)}
+        </AvatarStack>
         <div style={{ minWidth: 0 }}>
           <Name>{nameOf(e)}</Name>
           <Byline>
             {e.sourceName || '—'}
             {e.t0 && ` · ${utcTime(e.t0)} UTC · ${getTimeAgo(new Date(e.t0))}`}
           </Byline>
+          {others.length > 0 && (
+            <With>with {others.slice(0, 2).join(', ')}{others.length > 2 ? ` + ${others.length - 2} more` : ''}</With>
+          )}
         </div>
       </PostHead>
-      {(well || !AVATAR[kindKey(e.alertKind)]) && (
+      {(well || active || kindTag) && (
         <Tags>
+          {active && <Tag $good>↗ Active follow-up</Tag>}
           {well && <Tag $good>◎ Well-localised</Tag>}
-          {!AVATAR[kindKey(e.alertKind)] && <Tag>{kindLabel(e.alertKind)}</Tag>}
+          {kindTag && <Tag>{kindLabel(e.alertKind)}</Tag>}
         </Tags>
       )}
       {text && <Headline>{text}</Headline>}
