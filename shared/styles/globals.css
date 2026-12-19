@@ -337,8 +337,13 @@
 }
 
 @media (max-width: 768px) {
+  /* clip, not hidden: overflow-x: hidden turns <body> (height: 100%) into its own scroll box. On Android
+     Chrome 100% is the viewport with the address bar hidden, so the last ~60px of a long page could
+     never be scrolled into view while the bar shows (the event feed's last day, 2026-12-19). clip cuts
+     sideways overflow without making a scroll box; hidden stays as the fallback for old browsers. */
   html, body {
     overflow-x: hidden !important;
+    overflow-x: clip !important;
     max-width: 100vw !important;
   }
   .microfrontend-container {
