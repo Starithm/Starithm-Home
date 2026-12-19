@@ -27,7 +27,6 @@ import { isWatchKind } from '@shared/components/watch/watch';
 import { saveReturnUrl } from '@shared/lib/auth';
 import { getTimeAgo } from '../utils/duration';
 import { EventsTable } from '../components/EventsTable';
-import { EventFeed } from '../components/EventFeed';
 import { NearbyPanel } from '../components/NearbyPanel';
 import { ActivityRibbon } from '../components/ActivityRibbon';
 import { posErrorRadius, hasPosition } from '../utils/sky';
@@ -135,12 +134,6 @@ function useIsSheetWidth() {
    one filtered window is the normal way this page gets used. */
 const recordHref = (canonicalId: string) => `/novatrace/events/${canonicalId}`;
 
-/* The installed app (PWA). Read once: display mode doesn't change while the page is open. */
-const isStandaloneApp = () =>
-  typeof window !== 'undefined' &&
-  (window.matchMedia?.('(display-mode: standalone)').matches || (navigator as any).standalone === true ||
-   new URLSearchParams(window.location.search).has('feed')); // ?feed: preview the feed in a phone browser
-
 function openRecord(canonicalId: string) {
   window.open(recordHref(canonicalId), '_blank', 'noopener,noreferrer');
 }
@@ -189,9 +182,6 @@ export default function EventLevel() {
      hidden rather than disabled — offering a mode that cannot work is worse than
      not offering it. */
   const effectiveView: ViewMode = isSheetWidth ? 'list' : view;
-  /* The installed app on a phone shows the list as a feed (EventFeed); the browser and desktop keep the table. */
-  const [standaloneApp] = useState(isStandaloneApp);
-  const feed = isSheetWidth && standaloneApp;
 
 
   // State for search trigger
@@ -432,7 +422,7 @@ export default function EventLevel() {
             {/* NL search bar */}
 
             {/* Filter pills */}
-            <FilterPillsRow $scroll={feed}>
+            <FilterPillsRow>
               {/* Date range pill */}
               <FilterPillWrapper ref={dateRef}>
                 <FilterPill $active onClick={() => { const r = dateRef.current?.getBoundingClientRect(); if (r) setDropdownPos({ top: r.bottom + 6, left: r.left }); setOpenPill(p => p === 'date' ? null : 'date'); }}>
@@ -627,9 +617,7 @@ export default function EventLevel() {
 
       {/* Main Content */}
       <MainContent>
-        {feed ? (
-          <EventFeed events={filteredEvents} hrefFor={e => recordHref(e.canonicalId || e.id)} />
-        ) : effectiveView === 'list' ? (
+        {effectiveView === 'list' ? (
           <EventsTable
             events={filteredEvents}
             selectedEvent={selectedEvent}
