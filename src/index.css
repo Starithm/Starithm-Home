@@ -26,6 +26,13 @@ body {
   font-optical-sizing: auto;
 }
 
+/* Multi-sentence prose (article paragraphs) in Andika. The rule above sets the code font on every
+   element, so a container's font is never inherited: name the text elements. Code, tables and
+   headings keep the code font. */
+.prose-body :where(p, li, blockquote, em, strong, a, span, figcaption) {
+  font-family: var(--font-prose);
+}
+
 /* Headings - Normal case with letter spacing */
 /* h1, h2, h3, h4, h5, h6 {
   letter-spacing: 0.05em;

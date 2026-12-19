@@ -200,7 +200,8 @@ export default function BlogPost() {
         </div>
 
         {/* Content */}
-        <div style={{ lineHeight: 1.8, color: '#ccc', fontSize: '1rem' }}>
+        {/* Paragraphs in Andika 15px like Evren's answers (user, 2026-12-20); titles, code and tables stay mono. */}
+        <div className="prose-body" style={{ lineHeight: 1.65, color: '#ccc', fontSize: '15px', maxWidth: 'var(--measure)' }}>
           <ReactMarkdown
             remarkPlugins={[remarkGfm]}
             components={{
