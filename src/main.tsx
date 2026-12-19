@@ -4,6 +4,7 @@ import { BrowserRouter } from 'react-router-dom'
 import { ClerkProvider } from '@clerk/react'
 import { UnifiedThemeProvider } from '../shared/components/UnifiedThemeProvider'
 import { PullToRefresh } from '../shared/components/PullToRefresh'
+import { BottomNav } from '../shared/components/BottomNav'
 import App from './App.tsx'
 import './index.css'
 import '../shared/styles/globals.css'
@@ -99,6 +100,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
         <BrowserRouter>
           <App />
           <PullToRefresh />
+          <BottomNav />
         </BrowserRouter>
       </UnifiedThemeProvider>
     </ClerkProvider>
