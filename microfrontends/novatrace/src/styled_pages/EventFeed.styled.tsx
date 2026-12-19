@@ -120,6 +120,25 @@ export const Headline = styled.p`
   margin: 8px 0;
 `;
 
+/* The survey picture is years old: say so on the image, so nobody reads it as the sky at the trigger. */
+export const SkyWrap = styled.figure`
+  position: relative;
+  margin: 0 0 9px;
+`;
+
+export const SkyNote = styled.figcaption`
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text-secondary);
+  background: color-mix(in srgb, var(--background) 72%, transparent);
+  pointer-events: none;
+`;
+
 export const Sky = styled.img`
   display: block;
   width: 100%;
@@ -128,7 +147,6 @@ export const Sky = styled.img`
   border-radius: 10px;
   border: 1px solid var(--line-subtle);
   background: var(--surface-sunken);
-  margin-bottom: 9px;
 `;
 
 export const Update = styled.div`
