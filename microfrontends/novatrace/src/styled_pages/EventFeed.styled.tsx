@@ -216,3 +216,25 @@ export const Empty = styled.div`
   padding: 32px 16px;
   text-align: center;
 `;
+
+/* "Also seen as …": the other records of the same burst (feed groups them into one post). */
+export const Also = styled.div`
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-faint);
+  margin-top: 1px;
+  a { color: var(--text-muted); text-decoration: none; }
+  a:hover { color: var(--accent-text); }
+`;
+
+/* Grouped / every record switch above the feed. */
+export const ViewBar = styled.div`
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 16px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-faint);
+  border-bottom: 1px solid var(--line-subtle);
+`;
