@@ -9,8 +9,8 @@ import {
   Meta, Quiet, QuietHead, QuietToggle, QuietRow, Dot, Faint, Right, Empty,
 } from '../styled_pages/EventFeed.styled';
 
-/* The event list as a feed, for the installed app (PWA) at phone width; the browser and the
-   desktop keep EventsTable. An event gets a post when it has a circular, or a headline and a
+/* The event list as a feed at phone width (browser and installed app); the desktop keeps
+   EventsTable (?table shows it on a phone). An event gets a post when it has a circular, or a headline and a
    position under 10′; the rest of the day's events are "quiet triggers", one line each.
    Same events and order as the table: newest trigger first, grouped by UTC day. */
 
