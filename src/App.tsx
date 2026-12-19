@@ -51,7 +51,7 @@ function App() {
               <span className="nav-title">Starithm</span>
             </Link>
             <div className="nav-links">
-              <Link to="/" className="nav-link">Home</Link>
+              <Link to="/" className="nav-link nav-link-home">Home</Link>
               <Link to="/novatrace/events" className="nav-link">NovaTrace</Link>
               {!isSignedIn && (
                 <SignInButton mode="modal">

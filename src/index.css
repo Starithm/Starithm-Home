@@ -156,6 +156,15 @@ code {
   color: #8D0FF5;
 }
 
+/* Phones: "Starithm" and the links ran into each other (blog post, 2026-12-19). The logo already goes
+   home, so the Home link goes and the title shrinks. */
+@media (max-width: 640px) {
+  .nav-brand { gap: 0.5rem; min-width: 0; }
+  .nav-title { font-size: 1.15rem; }
+  .nav-links { gap: 1rem; }
+  .nav-link-home { display: none; }
+}
+
 .main-content {
   flex: 1;
 }

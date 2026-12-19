@@ -8,6 +8,7 @@ export { UnifiedThemeProvider, useTheme } from './UnifiedThemeProvider';
 
 // Shared Components
 export { NotFound } from './NotFound';
+export { ShareButton } from './ShareButton';
 export { StarithmLoader, StarithmLoaderBlock } from './StarithmLoader';
 
 // Theme Utilities

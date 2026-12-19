@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useParams, useLocation, Link } from 'react-router-dom';
 import ReactMarkdown from 'react-markdown';
 import { TableWrap } from '@shared/components/ui/primitives';
+import { ShareButton } from '@shared/components/ShareButton';
 import remarkGfm from 'remark-gfm';
 import { ArrowLeft, ArrowRight, Calendar, Clock, User, ExternalLink } from 'lucide-react';
 import { fetchPost, fetchPostList, Post, PostMeta } from '../lib/posts';
@@ -195,6 +196,7 @@ export default function BlogPost() {
               arXiv:{post.arxiv_id}
             </a>
           )}
+          <ShareButton title={post.title} />
         </div>
 
         {/* Content */}
