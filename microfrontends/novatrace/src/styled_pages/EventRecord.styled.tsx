@@ -433,15 +433,6 @@ export const Prose = styled.p`
   font-style: italic;
 `;
 
-/* Summary prose at its readable measure, key facts in the space beside it; stacked on phones. */
-export const SummarySplit = styled.div`
-  display: grid;
-  grid-template-columns: minmax(0, var(--measure)) minmax(340px, 1fr);
-  gap: 40px;
-  align-items: start;
-  @media (max-width: 900px) { grid-template-columns: 1fr; gap: 20px; }
-`;
-
 /* Two-up everywhere, so up to seven facts stay about as tall as a short summary. */
 export const KeyFactList = styled.div`
   display: grid;
@@ -492,12 +483,6 @@ export const LocRow = styled.tr<{ $best: boolean; $tentative: boolean }>`
 export const LocStar = styled.span`
   color: ${GOLD};
   margin-right: 6px;
-`;
-
-/* Position: values and localisations on the left, the sky image (when there is one) on the right. */
-export const PosSplit = styled.div`
-  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 24px; align-items: start;
-  @media (max-width: 760px) { grid-template-columns: minmax(0, 1fr); }
 `;
 
 export const FieldGrid = styled.div`
@@ -764,26 +749,6 @@ export const ShowMore = styled.button`
   &:focus-visible { outline: 1px solid ${ARC_OUTER}; outline-offset: 2px; }
 `;
 
-/* Footnote under a preview table: signals tabular payload without rendering it. */
-export const MeasureNote = styled.div`
-  ${mono};
-  font-size: ${fs(9.5)};
-  letter-spacing: 0.04em;
-  color: ${line(0.42)};
-  padding: 2px 10px 0;
-`;
-
-export const CircMeasures = styled.div`
-  align-self: start;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-
-  ${'$'}{'' /* the table is already capped; let it fill this narrower column */}
-  table { max-width: 100%; margin-bottom: 0; }
-`;
-
 export const MeasureTable = styled.table`
   border-collapse: collapse;
   width: 100%;
@@ -979,36 +944,10 @@ export const MiniLabel = styled.div`
 `;
 
 
-/* Collapsed circular row: id · facility · summary · tags · date */
-export const CircGrid = styled.div`
-  display: grid;
-  /* summary | measurements | chips | date — the measures column reuses the
-     space the capped prose leaves rather than stacking below the card. */
-  grid-template-columns: 92px 128px minmax(0, 1fr) minmax(0, 340px) auto auto;
-  gap: 14px;
-  align-items: baseline;
-  width: 100%;
-  @media (max-width: 900px) {
-    grid-template-columns: 92px minmax(0, 1fr);
-    row-gap: 6px;
-  }
-`;
-
-export const CircId = styled.span`
-  color: ${VERONICA_D};
-  font-size: ${fs(11.5)};
-`;
-
 export const CircFacility = styled.span`
   color: ${line(0.7)};
   font-size: ${fs(11.5)};
   overflow-wrap: anywhere;
-`;
-
-export const CircDate = styled.span`
-  color: ${line(0.35)};
-  font-size: ${fs(11)};
-  white-space: nowrap;
 `;
 
 export const MetaLine = styled.div`
@@ -1196,4 +1135,90 @@ export const TriggerName = styled.div`
   font-size: ${fs(12.5)};
   font-weight: 600;
   color: ${PLATINUM};
+`;
+
+/* ---- Timeline: notices and circulars in one list (2026-12-19) ---- */
+
+/* What a timeline row is, at a glance: a machine notice (quiet) or a circular (its GCN number, accent). */
+export const KindTag = styled.span<{ $kind: 'notice' | 'circular' }>`
+  ${mono};
+  display: inline-block;
+  margin-right: 10px;
+  font-size: ${fs(10)};
+  letter-spacing: 0.06em;
+  padding: 1px 7px;
+  border-radius: 4px;
+  vertical-align: 1px;
+  ${p => (p.$kind === 'notice'
+    ? css`color: var(--text-muted); border: 1px solid var(--line-control); text-transform: uppercase;`
+    : css`color: var(--accent-text); border: 1px solid var(--accent-border); background: var(--accent-surface);`)}
+`;
+
+/* A circular's head on the notice row's columns (time | content | chips), so both kinds line up. */
+export const TimeGrid = styled.div<{ $pad?: boolean }>`
+  display: grid;
+  grid-template-columns: 86px minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: baseline;
+  width: 100%;
+  padding-right: ${p => (p.$pad ? '84px' : '0')};
+  @media (max-width: 700px) { grid-template-columns: 64px minmax(0, 1fr); padding-right: ${p => (p.$pad ? '84px' : '0')}; }
+`;
+
+export const ValuesButton = styled.button`
+  ${mono};
+  position: absolute;
+  top: 11px;
+  right: 16px;
+  font-size: ${fs(10.5)};
+  color: var(--text-secondary);
+  background: var(--surface-raised);
+  border: 1px solid var(--line-control);
+  border-radius: 4px;
+  padding: 3px 8px;
+  cursor: pointer;
+  &:hover, &[aria-expanded='true'] { border-color: var(--line-hover); color: var(--text-body); }
+`;
+
+/* Shown in the flow under the card head, right-aligned, not floated over the next card: globals.css forces
+   every element's z-index to auto (`* { z-index: auto !important }`), so an overlay would paint under the
+   cards after it. */
+export const ValuesPopup = styled.div`
+  ${mono};
+  margin: 0 16px 14px auto;
+  width: min(420px, calc(100% - 32px));
+  max-height: 360px;
+  overflow: auto;
+  padding: 12px 14px;
+  background: var(--surface-raised);
+  border: 1px solid var(--line-dialog);
+  border-radius: 6px;
+`;
+
+/* The model's one-line headline after the event's name ("GRB 261218D: …"): prose (Andika) at the title's size,
+   regular weight, so the name stays the stronger part. */
+export const HeadlineLede = styled.span`
+  font-family: var(--font-prose);
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--text-body);
+`;
+
+/* Sky image and key metrics side by side under the header; stacked on narrow screens. */
+export const Media = styled.div<{ $two?: boolean }>`
+  display: grid;
+  grid-template-columns: ${p => (p.$two ? 'minmax(0, 340px) minmax(0, 1fr)' : 'minmax(0, 1fr)')};
+  align-items: start;
+  gap: 16px;
+  margin: -24px 0 0;   /* the column's 44px gap is for sections; the panel belongs to the header */
+  scroll-margin-top: 76px;
+  @media (max-width: 900px) { grid-template-columns: minmax(0, 1fr); }
+`;
+
+export const MediaPanel = styled.div`
+  min-width: 0;
+  padding: 12px;
+  background: var(--surface);
+  border: 1px solid var(--line-subtle);
+  border-radius: 6px;
 `;
