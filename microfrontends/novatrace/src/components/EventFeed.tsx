@@ -150,7 +150,7 @@ function FeedPost({ e, href }: { e: Event; href: string }) {
       </PostHead>
       {(well || active || kindTag) && (
         <Tags>
-          {active && <Tag $good>↗ Active follow-up</Tag>}
+          {active && <Tag $hot>↗ Active follow-up</Tag>}
           {well && <Tag $good>◎ Well-localised</Tag>}
           {kindTag && <Tag>{kindLabel(e.alertKind)}</Tag>}
         </Tags>
