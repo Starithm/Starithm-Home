@@ -21,6 +21,8 @@ export interface Event {
     latestCircular?: { key: string; date: string; summary: string } | null;
     /** Reporting telescopes from the circulars, oldest first (NovaTrace #346). */
     observers?: string[];
+    /** Cross-match group shared by records of one burst from different instruments (feed shows one post). */
+    matchGroup?: string | null;
   }
   export type Alert = {
     id: number;

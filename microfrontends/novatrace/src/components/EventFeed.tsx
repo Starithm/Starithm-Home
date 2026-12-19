@@ -7,7 +7,7 @@ import { posErrorRadius, formatSeparation } from '../utils/sky';
 import { useSkyCutout } from '../lib/skyCutouts';
 import {
   Feed, DayLabel, Post, PostHead, Avatar, AvatarStack, Mini, Name, Byline, With, Tags, Tag, Headline, Sky, Update, UpdateHead,
-  Meta, Quiet, QuietHead, QuietToggle, QuietRow, Dot, Faint, Right, Empty,
+  Meta, Quiet, QuietHead, QuietToggle, QuietRow, Dot, Faint, Right, Empty, Also, ViewBar,
 } from '../styled_pages/EventFeed.styled';
 
 /* The event list as a feed at phone width (browser and installed app); the desktop keeps
@@ -62,28 +62,75 @@ interface Props {
   hrefFor: (e: Event) => string;
 }
 
+/* One burst seen by several instruments is several records sharing a cross-match group (GRB 261218D:
+   Fermi GBM + SVOM + Konus). Grouped, the feed shows it once: the record with the most circulars
+   leads (then a GRB-style name, then the smallest error), the rest are named under it. */
+interface Item { e: Event; also: Event[] }
+const leadScore = (e: Event) => [(e.circularCount ?? 0), e.name ? 1 : 0, -(errOf(e) ?? 1e9)];
+const better = (a: Event, b: Event) => {
+  const x = leadScore(a), y = leadScore(b);
+  for (let i = 0; i < x.length; i++) if (x[i] !== y[i]) return x[i] > y[i];
+  return false;
+};
+function groupItems(events: Event[], grouped: boolean): Item[] {
+  if (!grouped) return events.map(e => ({ e, also: [] }));
+  const byGroup = new Map<string, Event[]>();
+  const out: (Item | string)[] = [];
+  for (const e of events) {
+    const g = e.matchGroup;
+    if (!g) { out.push({ e, also: [] }); continue; }
+    if (!byGroup.has(g)) { byGroup.set(g, []); out.push(g); }
+    byGroup.get(g)!.push(e);
+  }
+  return out.map(x => {
+    if (typeof x !== 'string') return x;
+    const members = byGroup.get(x)!;
+    const lead = members.reduce((a, b) => (better(b, a) ? b : a));
+    return { e: lead, also: members.filter(m => m !== lead) };
+  });
+}
+
+const GROUP_PREF = 'starithm.feed.grouped';
+
 export function EventFeed({ events, hrefFor }: Props) {
-  const days = useMemo(() => {
+  const [grouped, setGrouped] = useState(() => {
+    try { return localStorage.getItem(GROUP_PREF) !== '0'; } catch { return true; }
+  });
+  const toggle = () => setGrouped(g => {
+    try { localStorage.setItem(GROUP_PREF, g ? '0' : '1'); } catch { /* private mode */ }
+    return !g;
+  });
+
+  const { days, folded } = useMemo(() => {
     const sorted = [...events].sort((a, b) => new Date(b.t0 || 0).getTime() - new Date(a.t0 || 0).getTime());
-    const out: { day: string; posts: Event[]; quiet: Event[] }[] = [];
-    for (const e of sorted) {
+    const items = groupItems(sorted, grouped);
+    const out: { day: string; posts: Item[]; quiet: Event[] }[] = [];
+    for (const it of items) {
+      const e = it.e;
       const day = e.t0 ? new Date(e.t0).toISOString().slice(0, 10) : 'unknown';
       let g = out[out.length - 1];
       if (!g || g.day !== day) out.push((g = { day, posts: [], quiet: [] }));
-      (isPost(e) ? g.posts : g.quiet).push(e);
+      if (isPost(e) || it.also.some(isPost)) g.posts.push(it); else g.quiet.push(e);
     }
-    return out;
-  }, [events]);
+    return { days: out, folded: events.length - items.length };
+  }, [events, grouped]);
 
   if (!events.length) return <Feed><Empty>No events match these filters.</Empty></Feed>;
 
+  const hasGroups = events.some(e => e.matchGroup);
   return (
     <Feed>
+      {hasGroups && (
+        <ViewBar>
+          <span>{grouped ? (folded > 0 ? `One post per burst · ${folded} record${folded === 1 ? '' : 's'} folded in` : 'One post per burst') : 'Every record'}</span>
+          <QuietToggle onClick={toggle}>{grouped ? 'show every record' : 'group by burst'}</QuietToggle>
+        </ViewBar>
+      )}
       {days.map(g => (
         (g.posts.length + g.quiet.length > 0) && <section key={g.day}>
           <DayLabel>{g.day === 'unknown' ? 'No trigger time' : dayLabel(g.day)}</DayLabel>
           {g.quiet.length > 0 && <QuietBlock events={g.quiet} hrefFor={hrefFor} />}
-          {g.posts.map(e => <FeedPost key={e.canonicalId || e.id} e={e} href={hrefFor(e)} />)}
+          {g.posts.map(it => <FeedPost key={it.e.canonicalId || it.e.id} e={it.e} also={it.also} hrefFor={hrefFor} />)}
         </section>
       ))}
     </Feed>
@@ -116,7 +163,8 @@ function QuietBlock({ events, hrefFor }: { events: Event[]; hrefFor: (e: Event) 
   );
 }
 
-function FeedPost({ e, href }: { e: Event; href: string }) {
+function FeedPost({ e, also, hrefFor }: { e: Event; also: Event[]; hrefFor: (e: Event) => string }) {
+  const href = hrefFor(e);
   const err = errOf(e);
   const ra = e.bestPosition?.raDeg ?? e.raDeg;
   const dec = e.bestPosition?.decDeg ?? e.decDeg;
@@ -145,6 +193,19 @@ function FeedPost({ e, href }: { e: Event; href: string }) {
           </Byline>
           {others.length > 0 && (
             <With>with {others.slice(0, 2).join(', ')}{others.length > 2 ? ` + ${others.length - 2} more` : ''}</With>
+          )}
+          {also.length > 0 && (
+            <Also>
+              also seen as{' '}
+              {also.map((a, i) => (
+                <span key={a.canonicalId || a.id}>
+                  {i > 0 && ', '}
+                  <a href={hrefFor(a)} onClick={ev => ev.stopPropagation()}>
+                    {a.sourceName ? `${a.sourceName.replace(/^Fermi /, '')} ` : ''}{nameOf(a)}
+                  </a>
+                </span>
+              ))}
+            </Also>
           )}
         </div>
       </PostHead>
