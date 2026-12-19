@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Event } from '@shared/types';
 import { kindColor, kindKey, kindLabel } from '@shared/utils/eventColors';
+import { KindAvatar, hasKindPicture } from './KindAvatar';
 import { getTimeAgo } from '../utils/duration';
 import { posErrorRadius, formatSeparation } from '../utils/sky';
 import { useSkyCutout } from '../lib/skyCutouts';
@@ -30,7 +31,6 @@ const sameInstrument = (a: string, b: string) => {
   return k(a) === k(b);
 };
 
-const AVATAR: Record<string, string> = { grb: 'GRB', gw: 'GW', neutrino: 'ν', xray: 'X', frb: 'FRB' };
 
 const errOf = (e: Event): number | null => e.bestPosition?.errDeg ?? posErrorRadius(e.posErrorDeg);
 const nameOf = (e: Event) => e.name || e.canonicalId || e.id;
@@ -128,13 +128,13 @@ function FeedPost({ e, href }: { e: Event; href: string }) {
   const n = e.circularCount ?? 0;
   const others = (e.observers ?? []).filter(o => !e.sourceName || !sameInstrument(o, e.sourceName));
   const active = n >= ACTIVE_MIN_CIRCULARS && !!lc && Date.now() - new Date(lc.date).getTime() < ACTIVE_WITHIN_MS;
-  const kindTag = !AVATAR[kindKey(e.alertKind)];
+  const kindTag = !hasKindPicture(kindKey(e.alertKind));
 
   return (
     <Post onClick={() => { window.location.href = href; }}>
       <PostHead>
         <AvatarStack>
-          <Avatar $color={colour}>{AVATAR[kindKey(e.alertKind)] ?? kindLabel(e.alertKind).slice(0, 3).toUpperCase()}</Avatar>
+          <Avatar $color={colour}><KindAvatar kind={kindKey(e.alertKind)} label={kindLabel(e.alertKind)} /></Avatar>
           {others.slice(0, 2).map(o => <Mini key={o} title={o}>{initials(o)}</Mini>)}
         </AvatarStack>
         <div style={{ minWidth: 0 }}>

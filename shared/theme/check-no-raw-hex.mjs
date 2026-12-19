@@ -35,6 +35,8 @@ const ALLOW = [
   /shared\/styles\/globals\.css$/,
   /shared\/theme\//,
   /shared\/utils\/eventColors\.ts$/,
+  // Feed pictures per event kind: artwork, not theme surfaces.
+  /microfrontends\/novatrace\/src\/components\/KindAvatar\.tsx$/,
 ];
 
 const HEX = /#[0-9a-fA-F]{3,8}\b/g;
