@@ -12,6 +12,13 @@ export interface Event {
     hasSkymap: boolean;
     classification?: Record<string, any>;
     additionalInfo?: string | null;
+    /* From the event record (POST /api/events, NovaTrace #344), for the PWA feed. Absent on older responses. */
+    name?: string | null;
+    headline?: string | null;
+    circularCount?: number;
+    noticeCount?: number;
+    bestPosition?: { raDeg: number; decDeg: number; errDeg: number | null } | null;
+    latestCircular?: { key: string; date: string; summary: string } | null;
   }
   export type Alert = {
     id: number;
