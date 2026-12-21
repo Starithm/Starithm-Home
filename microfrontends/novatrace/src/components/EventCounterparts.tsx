@@ -129,7 +129,9 @@ const STATUS_LABEL: Record<string, string> = { asserted: 'stated', uncertain: 'c
 export const reportedName = (o: ReportedObject) => o.names[0] ?? `unnamed ${o.class ?? (o.role === 'field' ? 'field source' : o.role)}`;
 function sinceT0(date: string | null, t0: string | null): string {
   if (!date || !t0) return '';
-  const ms = Date.parse(date.replace(' ', 'T') + (/[zZ]|[+-]\d\d:?\d\d$/.test(date) ? '' : 'Z')) - Date.parse(t0);
+  // Stored as UTC wall time ('2024-08-12 06:35:28'), or with an offset since migration 053 ('… +00').
+  const iso = date.replace(' ', 'T').replace(/([+-]\d\d)$/, '$1:00');
+  const ms = Date.parse(iso + (/[zZ]|[+-]\d\d:?\d\d$/.test(iso) ? '' : 'Z')) - Date.parse(t0);
   return Number.isFinite(ms) ? since(ms / 60000) : '';
 }
 const magText = (m: ReportedObject['brightestMagnitude']) => (m ? `${m.value}${m.band ? ` ${m.band}` : ''}` : '—');
