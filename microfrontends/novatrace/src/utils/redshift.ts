@@ -86,7 +86,7 @@ export function readRedshift(
  * More than one entry means the circulars disagree — that is shown, not resolved.
  */
 export function eventRedshifts(
-  circulars: Array<{ alertKey: string; date: string; data?: { measurements?: Record<string, any>; observations?: { rows?: Array<{ quantity?: string }> } } }>,
+  circulars: Array<{ alertKey: string; date: string; data?: { measurements?: Record<string, any>; observations?: { rows?: unknown } | null } }>,
 ): RedshiftReport[] {
   const byDisplay = new Map<string, RedshiftReport>();
 
@@ -96,7 +96,7 @@ export function eventRedshifts(
     // "suggesting a redshift of z ~ 5" (GCN 46568, GRB 261223A, shown as z = 5), a nearby galaxy's photo-z
     // (GCN 42632), a BL Lac in the field (GCN 31194), "assuming a redshift of 0.5" (GCN 5527), pseudo-z (GCN 4124).
     const rows = c.data?.observations?.rows;
-    if (Array.isArray(rows) && !rows.some((r) => r?.quantity === 'redshift')) continue;
+    if (Array.isArray(rows) && !rows.some((r) => (r as { quantity?: unknown } | null)?.quantity === 'redshift')) continue;
     const hit = readRedshift(c.data?.measurements);
     if (!hit) continue;
     const existing = byDisplay.get(hit.display);
