@@ -195,7 +195,7 @@ export default function EventLevel() {
   const [searchTrigger, setSearchTrigger] = useState(1); // Start with 1 to trigger initial load
 
   // Fetch events with all filter parameters
-  const { data: events = [], error } = useQuery({
+  const { data: events = [], error, isPending: eventsLoading } = useQuery({
     queryKey: ['events', searchTrigger], // Only depend on searchTrigger
     queryFn: async () => {
       const response = await fetch(API_ENDPOINTS.events, {
@@ -625,7 +625,7 @@ export default function EventLevel() {
       {/* Main Content */}
       <MainContent>
         {feed ? (
-          <EventFeed events={filteredEvents} hrefFor={e => recordHref(e.canonicalId || e.id)} />
+          <EventFeed events={filteredEvents} loading={eventsLoading} hrefFor={e => recordHref(e.canonicalId || e.id)} />
         ) : effectiveView === 'list' ? (
           <EventsTable
             events={filteredEvents}

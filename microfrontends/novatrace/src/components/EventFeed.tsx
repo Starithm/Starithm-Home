@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Event } from '@shared/types';
 import { kindColor, kindKey, kindLabel } from '@shared/utils/eventColors';
 import { KindAvatar, hasKindPicture } from './KindAvatar';
@@ -61,7 +62,23 @@ const isPost = (e: Event) => {
 interface Props {
   events: Event[];
   hrefFor: (e: Event) => string;
+  /** The list is still being fetched: say so instead of "No events match". */
+  loading?: boolean;
 }
+
+/* Back from an event lands on the card that was opened (2026-12-24): the card's id is kept for this tab,
+   the record opens inside the app (no page reload, so the list comes back from cache), and the feed
+   scrolls to that card when it renders again. */
+const LAST_OPENED = 'novatrace:feed:lastOpened';
+const idOf = (e: Event) => e.canonicalId || e.id;
+function useOpenRecord() {
+  const navigate = useNavigate();
+  return (e: Event, href: string) => {
+    try { sessionStorage.setItem(LAST_OPENED, idOf(e)); } catch { /* private mode */ }
+    navigate(href);
+  };
+}
+const lastOpened = () => { try { return sessionStorage.getItem(LAST_OPENED); } catch { return null; } };
 
 /* One burst seen by several instruments is several records sharing a cross-match group (GRB 261218D:
    Fermi GBM + SVOM + Konus). Grouped, the feed shows it once: the record with the most circulars
@@ -93,7 +110,7 @@ function groupItems(events: Event[], grouped: boolean): Item[] {
 
 const GROUP_PREF = 'starithm.feed.grouped';
 
-export function EventFeed({ events, hrefFor }: Props) {
+export function EventFeed({ events, hrefFor, loading }: Props) {
   const [grouped, setGrouped] = useState(() => {
     try { return localStorage.getItem(GROUP_PREF) !== '0'; } catch { return true; }
   });
@@ -116,7 +133,16 @@ export function EventFeed({ events, hrefFor }: Props) {
     return { days: out, folded: events.length - items.length };
   }, [events, grouped]);
 
-  if (!events.length) return <Feed><Empty>No events match these filters.</Empty></Feed>;
+  useEffect(() => {
+    const id = lastOpened();
+    if (!id || !events.length) return;
+    const el = document.querySelector(`[data-event-id="${CSS.escape(id)}"]`);
+    if (!el) return;
+    try { sessionStorage.removeItem(LAST_OPENED); } catch { /* private mode */ }
+    requestAnimationFrame(() => el.scrollIntoView({ block: 'center' }));
+  }, [days, events.length]);
+
+  if (!events.length) return <Feed><Empty>{loading ? 'Loading events…' : 'No events match these filters.'}</Empty></Feed>;
 
   const hasGroups = events.some(e => e.matchGroup);
   return (
@@ -139,7 +165,9 @@ export function EventFeed({ events, hrefFor }: Props) {
 }
 
 function QuietBlock({ events, hrefFor }: { events: Event[]; hrefFor: (e: Event) => string }) {
-  const [all, setAll] = useState(false);
+  const open = useOpenRecord();
+  // Opened from beyond the first few: come back expanded, so the row is there to scroll to.
+  const [all, setAll] = useState(() => { const id = lastOpened(); return !!id && events.slice(QUIET_SHOWN).some(e => idOf(e) === id); });
   const shown = all ? events : events.slice(0, QUIET_SHOWN);
   return (
     <Quiet>
@@ -152,7 +180,7 @@ function QuietBlock({ events, hrefFor }: { events: Event[]; hrefFor: (e: Event) 
       {shown.map(e => {
         const err = errOf(e);
         return (
-          <QuietRow key={e.canonicalId || e.id} href={hrefFor(e)}>
+          <QuietRow key={idOf(e)} data-event-id={idOf(e)} href={hrefFor(e)} onClick={ev => { ev.preventDefault(); open(e, hrefFor(e)); }}>
             <Dot $color={kindColor(e.alertKind)} />
             {nameOf(e)}
             <Faint>{e.sourceName ? `${e.sourceName.replace(/^Fermi /, '')} · ` : ''}{err != null ? `± ${formatSeparation(err)}` : 'no position'}</Faint>
@@ -166,6 +194,7 @@ function QuietBlock({ events, hrefFor }: { events: Event[]; hrefFor: (e: Event) 
 
 function FeedPost({ e, also, hrefFor }: { e: Event; also: Event[]; hrefFor: (e: Event) => string }) {
   const href = hrefFor(e);
+  const open = useOpenRecord();
   const err = errOf(e);
   const ra = e.bestPosition?.raDeg ?? e.raDeg;
   const dec = e.bestPosition?.decDeg ?? e.decDeg;
@@ -180,7 +209,7 @@ function FeedPost({ e, also, hrefFor }: { e: Event; also: Event[]; hrefFor: (e: 
   const kindTag = !hasKindPicture(kindKey(e.alertKind));
 
   return (
-    <Post onClick={() => { window.location.href = href; }}>
+    <Post data-event-id={idOf(e)} onClick={() => open(e, href)}>
       <PostHead>
         <AvatarStack>
           <Avatar $color={colour}><KindAvatar kind={kindKey(e.alertKind)} label={kindLabel(e.alertKind)} /></Avatar>
@@ -201,7 +230,7 @@ function FeedPost({ e, also, hrefFor }: { e: Event; also: Event[]; hrefFor: (e: 
               {also.map((a, i) => (
                 <span key={a.canonicalId || a.id}>
                   {i > 0 && ', '}
-                  <a href={hrefFor(a)} onClick={ev => ev.stopPropagation()}>
+                  <a href={hrefFor(a)} onClick={ev => { ev.stopPropagation(); ev.preventDefault(); open(a, hrefFor(a)); }}>
                     {a.sourceName ? `${a.sourceName.replace(/^Fermi /, '')} ` : ''}{nameOf(a)}
                   </a>
                 </span>
