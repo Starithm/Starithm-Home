@@ -27,6 +27,11 @@ const TABS = [
 
 const BAR_PX = 58;
 
+const Spacer = styled.div`
+  height: calc(${BAR_PX + 16}px + env(safe-area-inset-bottom));
+  flex-shrink: 0;
+`;
+
 const Bar = styled.nav`
   position: fixed;
   left: 0;
@@ -76,16 +81,12 @@ export function BottomNav() {
   const show = useShow();
   const { pathname } = useLocation();
 
-  // Keep the end of every page clear of the bar.
-  useEffect(() => {
-    if (!show) return;
-    const prev = document.body.style.paddingBottom;
-    document.body.style.paddingBottom = `calc(${BAR_PX}px + env(safe-area-inset-bottom))`;
-    return () => { document.body.style.paddingBottom = prev; };
-  }, [show]);
-
   if (!show) return null;
+  // The end of every page is kept clear of the bar by a spacer after the page, not by body padding: html and body
+  // are height: 100%, so body padding sat at the end of the first screen and long pages ended under the bar.
   return (
+    <>
+    <Spacer aria-hidden />
     <Bar aria-label="Main">
       {TABS.map(({ to, label, Icon, match }) => {
         const on = match(pathname);
@@ -97,5 +98,6 @@ export function BottomNav() {
         );
       })}
     </Bar>
+    </>
   );
 }
