@@ -33,6 +33,10 @@ function eventPage(id: string) {
 
 /* (0, 0) is a placeholder, not a position: ~586 GBM events were stored there (known data bug).
  * A zero error radius is likewise "unknown", not "exact". */
+// An event has a page when it has notices or circulars (circular-only events such as GW170817 open since the
+// event API resolves them; only an event with neither would 404).
+const hasPage = (e: AskEventFacts) => Number(e.noticeCount) > 0 || Number(e.circularCount) > 0;
+
 function realPosition(e: AskEventFacts): boolean {
   return e.raDeg != null && e.decDeg != null && !(e.raDeg === 0 && e.decDeg === 0);
 }
@@ -63,7 +67,7 @@ export function FactSheet({ event }: { event: AskEventFacts }) {
       <SectionHead>
         <SectionLabel>Fact sheet</SectionLabel>
         <SectionNote>{eventLabel(event)}</SectionNote>
-        {event.noticeCount > 0 && (
+        {hasPage(event) && (
           <Link href={eventPage(event.canonicalId)} style={{ marginLeft: 'auto', fontSize: 12.5 }}>Event page →</Link>
         )}
       </SectionHead>
@@ -174,8 +178,8 @@ function dms(dec: number): string {
  * record"), so an event reads the same on both pages.
  */
 export function EventsInvolved({ events }: { events: (AskEventFacts & { sources: number })[] }) {
-  // Only events with a page: circular-only events (no notices) have none and their links 404.
-  const withPages = events.filter((e) => Number(e.noticeCount) > 0);
+  // Only events with a page (notices or circulars).
+  const withPages = events.filter(hasPage);
   if (!withPages.length) return null;
   const sorted = [...withPages].sort((a, b) => String(b.t0 ?? '').localeCompare(String(a.t0 ?? '')));
   return (
