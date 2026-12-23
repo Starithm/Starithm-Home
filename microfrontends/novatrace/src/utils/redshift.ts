@@ -86,11 +86,17 @@ export function readRedshift(
  * More than one entry means the circulars disagree — that is shown, not resolved.
  */
 export function eventRedshifts(
-  circulars: Array<{ alertKey: string; date: string; data?: { measurements?: Record<string, any> } }>,
+  circulars: Array<{ alertKey: string; date: string; data?: { measurements?: Record<string, any>; observations?: { rows?: Array<{ quantity?: string }> } } }>,
 ): RedshiftReport[] {
   const byDisplay = new Map<string, RedshiftReport>();
 
   for (const c of circulars) {
+    // The quoted extraction (data.observations) read this circular and found no redshift of the burst: the older
+    // `measurements.redshift` number is then not shown. It kept the number and dropped the words around it:
+    // "suggesting a redshift of z ~ 5" (GCN 46568, GRB 261223A, shown as z = 5), a nearby galaxy's photo-z
+    // (GCN 42632), a BL Lac in the field (GCN 31194), "assuming a redshift of 0.5" (GCN 5527), pseudo-z (GCN 4124).
+    const rows = c.data?.observations?.rows;
+    if (Array.isArray(rows) && !rows.some((r) => r?.quantity === 'redshift')) continue;
     const hit = readRedshift(c.data?.measurements);
     if (!hit) continue;
     const existing = byDisplay.get(hit.display);
