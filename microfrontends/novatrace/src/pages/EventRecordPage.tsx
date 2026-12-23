@@ -394,6 +394,12 @@ function EventRecord({ canonicalId }: { canonicalId?: string }) {
       .finally(() => setLoading(false));
   }, [canonicalId]);
 
+  /* Opened inside the app (the events feed navigates without a page load, 2026-12-24), the page kept the list's
+     scroll position: start at the top for each event, unless the link points at a section (#…). */
+  useEffect(() => {
+    if (!location.hash) window.scrollTo(0, 0);
+  }, [canonicalId]);
+
   useEffect(() => {
     if (!event) return;
     document.title = `${eventTitle(event)} — Starithm`;
