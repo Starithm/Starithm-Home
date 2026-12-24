@@ -260,6 +260,7 @@ export const RailPromptCta = styled.span`
 
 /* A quiet link under the rail, to the article that measures extraction against catalogues. */
 export const RailNote = styled.a`
+  font-family: var(--font-note);
   font-size: ${fs(12)};
   line-height: 1.5;
   color: ${line(0.55)};
@@ -337,6 +338,7 @@ export const RedshiftPill = styled.span`
    values around it. */
 /* Disagreement between circulars is stated, never resolved away. */
 export const RedshiftNote = styled.span`
+  font-family: var(--font-note);
   color: ${goldA(0.7)};
 `;
 
@@ -352,6 +354,7 @@ export const Headline = styled.h1`
 /* A trigger GBM classified as not from space (TGF, solar flare, particles; NovaTrace migration 035).
    Under the masthead, so it is read before the record is mistaken for a burst. */
 export const OriginNote = styled.p`
+  font-family: var(--font-note);
   margin: 14px 0 0;
   padding: 8px 12px;
   max-width: var(--measure);
@@ -408,6 +411,7 @@ export const SectionToggleButton = styled.button`
 `;
 
 export const SectionNote = styled.span`
+  font-family: var(--font-note);
   font-size: ${fs(10)};
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -497,6 +501,8 @@ export const Field = styled.div`
 `;
 
 export const FieldLabel = styled.div`
+  font-family: var(--font-label);
+  font-weight: 400; /* Space Mono has 400 and 700 only */
   font-size: ${fs(9.5)};
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -511,6 +517,7 @@ export const FieldValue = styled.div`
 `;
 
 export const FieldHint = styled.span`
+  font-family: var(--font-note);
   font-size: ${fs(11)};
   color: ${line(0.38)};
   margin-left: 6px;
@@ -693,6 +700,8 @@ export const CircSummary = styled.div`
 `;
 
 export const Chip = styled.span`
+  font-family: var(--font-label);
+  font-weight: 400; /* Space Mono has 400 and 700 only */
   font-size: ${fs(9.5)};
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -881,6 +890,8 @@ export const Cite = styled.pre`
 `;
 
 export const CiteLabel = styled.div`
+  font-family: var(--font-label);
+  font-weight: 400; /* Space Mono has 400 and 700 only */
   font-size: ${fs(12)};
   color: ${line(0.5)};
   margin: 14px 0 6px;
@@ -937,6 +948,8 @@ export const UrlLink = styled.a`
 
 /* "EXTRACTED" label above the parsed value chips. */
 export const MiniLabel = styled.div`
+  font-family: var(--font-label);
+  font-weight: 400; /* Space Mono has 400 and 700 only */
   font-size: ${fs(9)};
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -963,6 +976,8 @@ export const MetaLine = styled.div`
 `;
 
 export const TableHead = styled.div`
+  font-family: var(--font-label);
+  font-weight: 400; /* Space Mono has 400 and 700 only */
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -977,6 +992,7 @@ export const TableHead = styled.div`
 `;
 
 export const Disclaimer = styled.div`
+  font-family: var(--font-note);
   margin-top: 12px;
   font-size: ${fs(11)};
   /* Was line(0.3) = 2.27:1, below the 4.5:1 AA floor and effectively invisible. */
@@ -1014,6 +1030,7 @@ export const ObsChart = styled(Chart)`
 /* An upper limit: dimmer than a detection, so a column of limits doesn't read as data. */
 /* Under a normalised value: the assumptions its conversion made, in brackets. */
 export const AssumptionNote = styled.div`
+  font-family: var(--font-note);
   font-size: ${fs(11)};
   color: ${line(0.38)};
   margin-top: 2px;

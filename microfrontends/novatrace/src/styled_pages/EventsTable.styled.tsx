@@ -67,9 +67,9 @@ export const HeadRow = styled.div`
 `;
 
 export const HeadCell = styled.button<{ $active?: boolean; $sortable?: boolean }>`
-  font-family: ${mono};
+  font-family: var(--font-label);
+  font-weight: 400; /* Space Mono has 400 and 700 only */
   font-size: 9px;
-  font-weight: 500;
   letter-spacing: 0.12em;
   text-transform: uppercase;
   text-align: left;

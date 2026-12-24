@@ -92,22 +92,26 @@
   --timeline-active: #170B26;
 
 
-  /* ── Type roles ──────────────────────────────────────────────────────────────
-     --font-mono  identifiers, measurements, tables, anything that must align.
-     --font-prose multi-sentence text: AI summaries, circular body copy.
-     Andika is a literacy-teaching face — unambiguous I/l/1 and 0/O, which matters
-     when prose sits beside identifiers like EP260806a. Do NOT set --font-prose on
-     numeric columns: it has no tabular figures. */
+  /* ── Type roles (user's choice "G", 2026-12-24, after side-by-side pages) ──────
+     --font-mono  values that must align: identifiers, measurements, times, table
+                  cells; also headings. Google Sans Code.
+     --font-prose multi-sentence text: AI summaries, circular body copy, Ask answers,
+                  blog paragraphs. Space Mono (400 / 700 + italic, like Andika before).
+     --font-label labels, table headers, chips. Space Mono at 400 (it has no 500/600:
+                  set weight 400 with it, or 600 rounds up to 700).
+     --font-note  small secondary text: notes, hints, disclaimers. Space Grotesk.
+     Prose in Space Mono has no tabular figures problem (monospace), but keep values
+     in --font-mono so the data face stays one family. */
   --font-mono: 'Google Sans Code', ui-monospace, SFMono-Regular, Menlo, monospace;
-  --font-prose: 'Andika', ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-prose: 'Space Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-label: 'Space Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-note: 'Space Grotesk', ui-sans-serif, system-ui, -apple-system, sans-serif;
   --font-display: 'Newsreader', Georgia, serif;
   /* Comfortable line length for prose: 45–75 characters, ~66 ideal.
-     NOTE the unit trap — `ch` is the advance of "0", not the average character.
-     In a monospace face those are identical, so 68ch = 68 characters. In Andika
-     "0" is 0.586em but average text is 0.492em, so 68ch rendered ~81 characters —
-     past the readable range. 60ch lands at ~71 for Andika. If a mono block ever
-     needs a measure, it needs its own value; one `ch` number cannot serve both. */
-  --measure: 60ch;
+     `ch` is the advance of "0". In a monospace face (Space Mono prose) that is every
+     character, so 70ch = 70 characters. (Andika needed 60ch for ~71: its "0" is wider
+     than its average letter.) A proportional face would need its own value again. */
+  --measure: 70ch;
 
 
   /* ── Scales ──────────────────────────────────────────────────────────────────
@@ -708,3 +712,5 @@
   .st-loader .st-a3 { animation: none; }
 }
 
+/* HTML tables: header cells in the label face (Space Mono 400), cells stay mono. */
+th { font-family: var(--font-label); font-weight: 400; }
