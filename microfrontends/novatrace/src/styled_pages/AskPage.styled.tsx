@@ -173,12 +173,14 @@ export const SectionLabel = styled.span`
 `;
 
 export const SectionNote = styled.span`
+  font-family: var(--font-note);
   font-size: 12.5px;
   color: var(--text-muted);
 `;
 
 /* The "AI-generated" disclosure: always shown with a summary, quiet but not hidden. */
 export const AiNote = styled.p`
+  font-family: var(--font-note);
   margin: 0;
   padding: 8px 12px;
   border-left: 2px solid var(--accent-border);
@@ -371,6 +373,7 @@ export const IdleTitle = styled.h1`
 `;
 
 export const IdleNote = styled.p`
+  font-family: var(--font-note);
   margin: 0;
   font-size: 13px;
   color: var(--text-muted);

@@ -129,10 +129,10 @@ export const Badge = styled.span<{ $in?: boolean }>`
 `;
 
 export const Note = styled.p`
+  font-family: var(--font-note);
   margin: 8px 0 0;
   padding-top: 14px;
   border-top: 1px solid var(--line-hairline);
-  font-family: var(--font-prose);
   font-size: 13px;
   line-height: 1.6;
   color: var(--text-muted);

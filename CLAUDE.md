@@ -48,24 +48,25 @@ cannot consume tokens. `npm run check:tokens` fails if the two disagree.
 
 ---
 
-## Type: two roles, and they are not interchangeable
+## Type: four roles (choice "G", 2026-12-24)
 
-- `var(--font-mono)` — **Google Sans Code**. Identifiers, measurements, tables, timestamps,
-  anything that must align. Has tabular figures.
-- `var(--font-prose)` — **Andika**. Multi-sentence text: AI summaries, circular body copy.
-  Weights 400/700 only, **no medium**. No tabular figures — never use it on numeric columns.
+- `var(--font-mono)` — **Google Sans Code**. Values that must align: identifiers, measurements,
+  times, table cells. Also headings. Has tabular figures.
+- `var(--font-prose)` — **Space Mono**. Multi-sentence text: AI summaries, circular body copy, Ask
+  answers, blog paragraphs. Weights 400/700 (+ italic) only, **no medium**.
+- `var(--font-label)` — **Space Mono at 400**. Labels, table headers (`th` is set globally), chips
+  and badges. Always pair it with `font-weight: 400`: Space Mono has no 500/600, and 600 rounds
+  up to bold.
+- `var(--font-note)` — **Space Grotesk**. Small secondary text: notes, hints, disclaimers.
 - `var(--font-display)` — Newsreader, serif. Homepage titles only (hero and section headings).
 
-Prose gets `max-width: var(--measure)` (60ch). **`ch` is the advance of "0", not the average
-character** — in a monospace those are identical, but in Andika "0" is 0.586em against a
-0.492em average, so `68ch` rendered ~81 characters. 60ch lands at ~71. A mono block needing a
-measure needs its own number; one `ch` value cannot serve both.
+Prose gets `max-width: var(--measure)` (70ch). **`ch` is the advance of "0"** — in a monospace face
+that is every character, so 70ch = 70 characters. A proportional face needs its own number
+(Andika needed 60ch for ~71 characters).
 
-Do **not** size Andika up to "match" the mono: their x-heights are 0.508 vs 0.523em, so at the
-same px they are already optically matched.
-
-Never declare a font that isn't loaded. `index.html` loads exactly three families. The archive
-declared `'JetBrains Mono'` for months and silently fell back.
+Never declare a font that isn't loaded. `index.html` loads exactly four families (Space Mono,
+Space Grotesk, Google Sans Code, Newsreader). The archive declared `'JetBrains Mono'` for months
+and silently fell back.
 
 ---
 

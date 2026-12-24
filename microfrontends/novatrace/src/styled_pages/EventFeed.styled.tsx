@@ -127,12 +127,12 @@ export const SkyWrap = styled.figure`
 `;
 
 export const SkyNote = styled.figcaption`
+  font-family: var(--font-note);
   position: absolute;
   left: 8px;
   bottom: 8px;
   padding: 2px 7px;
   border-radius: 6px;
-  font-family: var(--font-mono);
   font-size: 10px;
   color: var(--text-secondary);
   background: color-mix(in srgb, var(--background) 72%, transparent);

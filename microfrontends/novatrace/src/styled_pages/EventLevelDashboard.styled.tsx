@@ -454,7 +454,8 @@ export const CardField = styled.div`
 `;
 
 export const CardFieldLabel = styled.span`
-  font-family: 'Google Sans Code', ui-monospace, monospace;
+  font-family: var(--font-label);
+  font-weight: 400; /* Space Mono has 400 and 700 only */
   font-size: 10px;
   line-height: 1.4;
   color: rgba(231, 223, 221, 0.38);
@@ -542,8 +543,8 @@ export const Pager = styled.div`
 
 /* The destination, spelled out — this navigates rather than opening a modal. */
 export const RecordHint = styled.div`
+  font-family: var(--font-note);
   margin-top: 6px;
-  font-family: 'Google Sans Code', ui-monospace, monospace;
   font-size: 10px;
   color: rgba(231, 223, 221, 0.33);
 `;
