@@ -39,6 +39,8 @@ export interface Energetics {
   epeakRest: { value: number; alertKey: string; instrument: string | null; derived?: string } | null;
   /** Values set aside: not the event's (a ruled-out candidate's host redshift, an E_iso computed at it). */
   ruledOut?: RuledOutValue[];
+  /** A line under the value naming another circular's value it conflicts with, muted, with that circular's link. */
+  note?: { text: string; alertKey: string } | null;
   /** Bounds and photometric estimates ("5 < z < 6", "z ≈ 5"), never the event's redshift; absent on older records. */
   redshiftConstraints?: RedshiftConstraint[];
 }
@@ -51,6 +53,24 @@ export interface RedshiftConstraint {
   of: 'event' | 'counterpart' | 'host';
   method: string | null; origin: string | null;
   alertKey: string; quotes: string[];
+  /** A spectroscopic redshift from a later circular that this constraint excludes (GRB 070508: z > 3.5 in GCN 6389,
+   *  z = 0.82 in GCN 6398 a day later). Absent on older records. */
+  contradictedBy?: SpectroscopicZ;
+  /** The same from an earlier circular: the two disagree. */
+  conflictsWith?: SpectroscopicZ;
+}
+
+export interface SpectroscopicZ { value: number; alertKey: string; method: string; date: string; tentative: boolean }
+
+/** A muted line under a constraint, with the circular to open: "contradicted by z = 0.82 (spectroscopic, tentative),
+ *  9 May 2007". Null when the constraint carries neither label, or a malformed one. */
+export function constraintNote(k: Pick<RedshiftConstraint, 'contradictedBy' | 'conflictsWith'>): { text: string; alertKey: string } | null {
+  const s = k.contradictedBy ?? k.conflictsWith;
+  if (!s || typeof s.value !== 'number' || typeof s.alertKey !== 'string') return null;
+  const how = ['spectroscopic', s.tentative ? 'tentative' : null].filter(Boolean).join(', ');
+  const d = Date.parse(s.date ?? '');
+  const when = Number.isFinite(d) ? `, ${new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })}` : '';
+  return { text: `${k.contradictedBy ? 'contradicted by' : 'disagrees with'} z = ${s.value} (${how})${when}`, alertKey: s.alertKey };
 }
 
 const CONSTRAINT_METHOD: Record<string, string> = {
@@ -135,7 +155,7 @@ export function keyFacts({ circulars, catalogs, position, redshifts, energetics,
   }
   // Beside the redshift, never as it: what the circulars bound or estimate ("5 < z < 6", GCN 46557).
   for (const [i, k] of redshiftConstraintsOf(energetics).slice(0, 2).entries()) {
-    facts.push({ id: `redshift-constraint-${i}`, label: 'Redshift constraint', value: k.text, by: constraintBy(k), alertKey: k.alertKey });
+    facts.push({ id: `redshift-constraint-${i}`, label: 'Redshift constraint', value: k.text, by: constraintBy(k), alertKey: k.alertKey, note: constraintNote(k) });
   }
 
   const props = burstProperties(circulars, catalogs);

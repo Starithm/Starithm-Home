@@ -1,5 +1,6 @@
 import { FieldLabel, FieldValue, FieldHint, UrlLink, KeyFactList, KeyFactItem } from '../styled_pages/EventRecord.styled';
 import type { KeyFact } from '../utils/keyFacts';
+import { circularLabel } from '../utils/observations';
 
 /* Key facts beside the summary: each a structured value with who reported it and a link to the
  * circular. Desktop: a column to the right of the prose. Phone: a two-up grid below it, with long
@@ -26,6 +27,16 @@ export function EventKeyFacts({ facts, onOpenCircular }: { facts: KeyFact[]; onO
             )}
             {!!f.more && f.more > 0 && <FieldHint>+{f.more} more</FieldHint>}
           </div>
+          {f.note && (
+            <div>
+              <FieldHint style={{ marginLeft: 0 }}>
+                {f.note.text} ·{' '}
+                <UrlLink href={`#circ-${f.note.alertKey}`} onClick={e => { e.preventDefault(); onOpenCircular(f.note!.alertKey); }}>
+                  {circularLabel(f.note.alertKey)}
+                </UrlLink>
+              </FieldHint>
+            </div>
+          )}
         </KeyFactItem>
       ))}
     </KeyFactList>

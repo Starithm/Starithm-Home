@@ -64,6 +64,13 @@ export const circularLabel = (k: string) => {
   return m ? `${m[1].toUpperCase() === 'GCN' ? 'GCN' : 'ATel'} ${m[2]}` : k;
 };
 
+/** The circular's own page: GCN or ATel, null for anything else. */
+export const circularUrl = (k: string): string | null => {
+  const m = /^(GCN|ATel)-(\d+)/i.exec(k);
+  if (!m) return null;
+  return m[1].toUpperCase() === 'GCN' ? `https://gcn.nasa.gov/circulars/${m[2]}` : `https://www.astronomerstelegram.org/?read=${m[2]}`;
+};
+
 export const CATALOG_LABEL: Record<string, string> = {
   fermigbrst: 'GBM catalogue', swift_grb_table: 'Swift GRB table', gwtc: 'GWTC (GWOSC)', icecat: 'IceCat-1',
   // The published Konus-Wind catalogues (NovaTrace enrich step konus-wind); each value's quote names the paper.
