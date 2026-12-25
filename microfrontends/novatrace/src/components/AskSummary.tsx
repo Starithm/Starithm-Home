@@ -1,8 +1,11 @@
 import React, { useState } from 'react';
 import { type AnswerSentence, type AskSource, baseKey, circularUrl, digestLinkLabel, isCatalogEntry, linkTarget, opensInPopup, sourceLabel } from '@novatrace/lib/askCosmos';
 import {
-  CiteCard, CiteChip, CiteWrap, Link, Mono, Sentence, SummaryText,
+  AnswerFindings, AnswerPara, AnswerPart, AnswerPartLabel, CiteCard, CiteChip, CiteWrap, Link, Mono, Sentence, SummaryText,
 } from '@novatrace/styled_pages/AskPage.styled';
+
+const PART_LABEL: Record<string, string> = { findings: 'Findings', context: 'Context', details: 'Details' };
+const PART_ORDER = ['summary', 'findings', 'context', 'details'] as const;
 
 /* The cited summary. While Claude streams, `draft` blocks render as they arrive; once the
  * backend has checked citations, `answer` (whole sentences, each with its circulars)
@@ -19,20 +22,38 @@ interface Props {
 
 export default function AskSummary({ draft, answer, sources, hoverKey, onHover, onOpen }: Props) {
   const parts = answer ?? draft.map((d) => ({ text: d.text, cites: d.cites, absence: false }));
-  return (
-    <SummaryText>
-      {parts.map((p, i) => (
-        <React.Fragment key={i}>
-          <Sentence $highlight={!!hoverKey && p.cites.includes(hoverKey)} $absence={p.absence}>{p.text}</Sentence>
-          {p.cites.map((key, j) => (
-            <Cite key={key} sourceKey={key} source={sources[key]} first={j === 0}
-              active={hoverKey === key} onHover={onHover} onOpen={onOpen} />
-          ))}
-          {answer ? ' ' : ''}
-        </React.Fragment>
+  const line = (p: AnswerSentence | (typeof parts)[number], i: number) => (
+    <React.Fragment key={i}>
+      <Sentence $highlight={!!hoverKey && p.cites.includes(hoverKey)} $absence={p.absence}>{p.text}</Sentence>
+      {p.cites.map((key, j) => (
+        <Cite key={key} sourceKey={key} source={sources[key]} first={j === 0}
+          active={hoverKey === key} onHover={onHover} onOpen={onOpen} />
       ))}
-    </SummaryText>
+      {answer ? ' ' : ''}
+    </React.Fragment>
   );
+  // A sectioned answer (summary → findings → context, or summary → details): the page's own "Summary" heading sits
+  // above it, so the summary part has no label of its own; the others get a small label and findings are a list.
+  if (answer?.some((a) => a.section)) {
+    const groups = PART_ORDER.map((section) => {
+      const rows = answer.filter((a) => (a.section ?? 'summary') === section);
+      const paras = [...new Set(rows.map((a) => a.para ?? 0))].map((n) => rows.filter((a) => (a.para ?? 0) === n));
+      return { section, paras };
+    }).filter((g) => g.paras.length);
+    return (
+      <SummaryText>
+        {groups.map(({ section, paras }) => (
+          <AnswerPart key={section} $lead={section === 'summary'}>
+            {section !== 'summary' && <AnswerPartLabel>{PART_LABEL[section]}</AnswerPartLabel>}
+            {section === 'findings' ? (
+              <AnswerFindings>{paras.map((p, i) => <li key={i}>{p.map(line)}</li>)}</AnswerFindings>
+            ) : paras.map((p, i) => <AnswerPara key={i} $lead={section === 'summary'}>{p.map(line)}</AnswerPara>)}
+          </AnswerPart>
+        ))}
+      </SummaryText>
+    );
+  }
+  return <SummaryText>{parts.map(line)}</SummaryText>;
 }
 
 function Cite({ sourceKey, source, first, active, onHover, onOpen }: {
