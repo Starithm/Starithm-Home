@@ -173,7 +173,8 @@ export function fetchCircular(key: string): Promise<any | null> {
 const isDigest = (key: string) => /^(NOTICES|OPTICAL|CATALOG|OBSERVATIONS|EVENTS|EVENT|TOOL|GRACEDB|ALIASES|PAPER)-/.test(key);
 
 /** A key without the "#2" a repeated source gets (two values from one circular stay two cards). */
-export const baseKey = (key: string) => key.replace(/#\d+$/, '');
+// '#2', '#3': a second value from one circular; '#position': the event's best position (NovaTrace, 24 Dec).
+export const baseKey = (key: string) => key.replace(/#\w+$/, '');
 
 /** A catalogued source's names (ALIASES-<catalogue>-<name>): short, so the card and the citation show it whole. */
 export const isCatalogEntry = (key: string) => key.startsWith('ALIASES-');
