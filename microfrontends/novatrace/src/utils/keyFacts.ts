@@ -39,7 +39,34 @@ export interface Energetics {
   epeakRest: { value: number; alertKey: string; instrument: string | null; derived?: string } | null;
   /** Values set aside: not the event's (a ruled-out candidate's host redshift, an E_iso computed at it). */
   ruledOut?: RuledOutValue[];
+  /** Bounds and photometric estimates ("5 < z < 6", "z ≈ 5"), never the event's redshift; absent on older records. */
+  redshiftConstraints?: RedshiftConstraint[];
 }
+
+/** NovaTrace event_engine/lib/associations.ts redshiftConstraints. */
+export interface RedshiftConstraint {
+  text: string;
+  kind: 'range' | 'lower_limit' | 'upper_limit' | 'estimate';
+  lower: number | null; upper: number | null; value: number | null;
+  of: 'event' | 'counterpart' | 'host';
+  method: string | null; origin: string | null;
+  alertKey: string; quotes: string[];
+}
+
+const CONSTRAINT_METHOD: Record<string, string> = {
+  photometric: 'photometric', catalog_photz: 'catalogue photo-z', catalog_specz: 'catalogue spec-z',
+  spectroscopic_fine_structure: 'spectroscopic', spectroscopic_absorption: 'spectroscopic', spectroscopic_emission: 'spectroscopic',
+  spectroscopic_dropout: 'spectroscopic', spectroscopic_unspecified: 'spectroscopic',
+};
+
+/** "tentative, photometric": how firm a constraint is, for the muted line under it. */
+export const constraintBy = (k: Pick<RedshiftConstraint, 'method'>) =>
+  ['tentative', k.method ? CONSTRAINT_METHOD[k.method] : null].filter(Boolean).join(', ');
+
+/** The record's constraints, tolerating records without the field or with stray entries. */
+export const redshiftConstraintsOf = (e: { redshiftConstraints?: unknown } | null | undefined): RedshiftConstraint[] =>
+  (Array.isArray(e?.redshiftConstraints) ? e!.redshiftConstraints as RedshiftConstraint[] : [])
+    .filter((k) => k && typeof k.text === 'string' && typeof k.alertKey === 'string');
 
 interface CircularLike { alertKey: string; date: string; data?: { observations?: { rows?: ObservationRow[] } } }
 
@@ -105,6 +132,10 @@ export function keyFacts({ circulars, catalogs, position, redshifts, energetics,
     facts.push({ id: 'redshift', label: 'Redshift', value: `none: ${[...new Set(zRuledOut.map((r) => r.value))].join(', ')} ruled out`, by: last.reason, alertKey: last.alertKey });
   } else if (grb) {
     facts.push(missing('redshift', 'Redshift'));
+  }
+  // Beside the redshift, never as it: what the circulars bound or estimate ("5 < z < 6", GCN 46557).
+  for (const [i, k] of redshiftConstraintsOf(energetics).slice(0, 2).entries()) {
+    facts.push({ id: `redshift-constraint-${i}`, label: 'Redshift constraint', value: k.text, by: constraintBy(k), alertKey: k.alertKey });
   }
 
   const props = burstProperties(circulars, catalogs);

@@ -13,6 +13,7 @@ import { getTimeAgo } from '../utils/duration';
 import { hasPosition, posErrorRadius } from '../utils/sky';
 import { useSkyCutout } from '@novatrace/lib/skyCutouts';
 import { utcSecond } from '@shared/utils/time';
+import { constraintBy, redshiftConstraintsOf, type RedshiftConstraint } from '../utils/keyFacts';
 
 /* Left-column context. An event question gets a fact sheet (and real images when they exist);
  * a topic question gets the events behind its sources. Missing fields say "not reported":
@@ -42,6 +43,7 @@ function realPosition(e: AskEventFacts): boolean {
 }
 
 export function FactSheet({ event }: { event: AskEventFacts }) {
+  const record = useRecord(event.canonicalId);
   const t0 = utc(event.t0);
   const err = event.posErrorDeg && event.posErrorDeg > 0 ? event.posErrorDeg : null;
   const pos = realPosition(event) && event.raDeg != null && event.decDeg != null
@@ -61,6 +63,8 @@ export function FactSheet({ event }: { event: AskEventFacts }) {
     ['Optical candidates', event.opticalCandidates == null ? NOT_SEARCHED
       : event.opticalCandidates === 0 ? 'none found' : `${event.opticalCandidates} nearby, not confirmed counterparts`],
     ...(others.length ? [['Also known as', others.join(', ')] as [string, React.ReactNode]] : []),
+    // Bounds and estimates from the event's record (energetics.redshiftConstraints), never its redshift: "5 < z < 6".
+    ...(record.constraints.length ? [['Redshift constraints', <ConstraintList key="z" items={record.constraints} />] as [string, React.ReactNode]] : []),
   ];
   return (
     <section style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -76,7 +80,7 @@ export function FactSheet({ event }: { event: AskEventFacts }) {
           <FactRow key={label}><FactLabel>{label}</FactLabel><span>{value}</span></FactRow>
         ))}
       </Card>
-      <Images event={event} />
+      <Images event={event} record={record.figs} />
     </section>
   );
 }
@@ -84,14 +88,30 @@ export function FactSheet({ event }: { event: AskEventFacts }) {
 type Figure = { key: string; src: string; caption: string };
 
 
-/* Figures linked from the event's notices (Fermi GBM light curve and location plot, …) and
- * circulars (instrument quicklooks, SVOM / GECAM plots), from the same record the event page
- * reads. Events minted from circulars alone 404 there, and simply show none. */
-function useRecordFigures(canonicalId: string): Figure[] {
-  const [figs, setFigs] = useState<Figure[]>([]);
+function ConstraintList({ items }: { items: RedshiftConstraint[] }) {
+  return (
+    <span style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+      {items.slice(0, 3).map((k) => (
+        <span key={`${k.alertKey}|${k.text}`}>
+          <Mono>{k.text}</Mono>
+          <span style={{ color: 'var(--text-muted)' }}> · {constraintBy(k)} · </span>
+          <Link href={`https://gcn.nasa.gov/circulars/${k.alertKey.replace(/^GCN-/, '')}`} target="_blank" rel="noopener noreferrer">
+            {k.alertKey.replace(/^GCN-/, 'GCN ')}
+          </Link>
+        </span>
+      ))}
+    </span>
+  );
+}
+
+/* From the same record the event page reads: figures linked from the event's notices (Fermi GBM light
+ * curve and location plot, …) and circulars (instrument quicklooks, SVOM / GECAM plots), and the redshift
+ * constraints. Events minted from circulars alone 404 there, and simply show none. */
+function useRecord(canonicalId: string): { figs: Figure[]; constraints: RedshiftConstraint[] } {
+  const [rec, setRec] = useState<{ figs: Figure[]; constraints: RedshiftConstraint[] }>({ figs: [], constraints: [] });
   useEffect(() => {
     let live = true;
-    setFigs([]);
+    setRec({ figs: [], constraints: [] });
     fetch(API_ENDPOINTS.publicEvent(canonicalId))
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
@@ -111,17 +131,16 @@ function useRecordFigures(canonicalId: string): Figure[] {
         for (const c of d.circulars ?? []) {
           for (const u of imageUrls(c.data?.urls)) add(u, c.alertKey.replace(/^GCN-/, 'GCN '));
         }
-        setFigs(out);
+        setRec({ figs: out, constraints: redshiftConstraintsOf(d.energetics) });
       })
       .catch(() => {});
     return () => { live = false; };
   }, [canonicalId]);
-  return figs;
+  return rec;
 }
 
-function Images({ event }: { event: AskEventFacts }) {
+function Images({ event, record }: { event: AskEventFacts; record: Figure[] }) {
   const [broken, setBroken] = useState<Record<string, boolean>>({});
-  const record = useRecordFigures(event.canonicalId);
   const imgs: Figure[] = [];
   // A sky cutout only for a well-localised, real position; not for a GW "position" (the centre of a
   // ~1000 deg² region). Which survey, and the fallback when one fails, are shared with the event page.
