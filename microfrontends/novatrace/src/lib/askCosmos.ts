@@ -37,7 +37,11 @@ export interface PhotometryPoint {
   telescope: string | null; circular: string;
   objectName?: string | null;
 }
-export interface AnswerSentence { text: string; cites: string[]; absence: boolean }
+/** Planner answers come in sections (NovaTrace #379): event / record / value questions as summary → findings →
+ *  context, topic questions as summary → details. `para` is the paragraph, or the finding, within its section.
+ *  Answers without sections (other pipelines, older backends) render as one paragraph, as before. */
+export type AnswerSection = 'summary' | 'findings' | 'context' | 'details';
+export interface AnswerSentence { text: string; cites: string[]; absence: boolean; section?: AnswerSection; para?: number }
 
 export type AskEvent =
   | { type: 'status'; step: AskStep; text: string }

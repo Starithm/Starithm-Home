@@ -253,6 +253,36 @@ export const SummaryText = styled.div`
   max-width: 78ch;
 `;
 
+/* A sectioned answer (NovaTrace #379): the summary, then labelled findings / context / details. */
+export const AnswerPart = styled.div<{ $lead?: boolean }>`
+  & + & { margin-top: 14px; }
+`;
+
+export const AnswerPartLabel = styled.div`
+  font-family: var(--font-label);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-bottom: 6px;
+`;
+
+export const AnswerPara = styled.p<{ $lead?: boolean }>`
+  margin: 0;
+  color: ${(p) => (p.$lead ? 'var(--text-body)' : 'var(--text-secondary)')};
+  & + & { margin-top: 10px; }
+`;
+
+export const AnswerFindings = styled.ul`
+  margin: 0;
+  padding-left: 18px;
+  list-style: disc outside;   /* the global reset removes list markers */
+  color: var(--text-secondary);
+  & > li { display: list-item; }
+  & > li + li { margin-top: 6px; }
+  & > li::marker { color: var(--text-muted); }
+`;
+
 export const Sentence = styled.span<{ $highlight: boolean; $absence?: boolean }>`
   background: ${(p) => (p.$highlight ? 'var(--accent-surface)' : 'transparent')};
   border-radius: 3px;
