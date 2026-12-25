@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
 import { SectionHead, SectionNote, Card, UrlLink, Disclaimer, LcScroll, LcWrap, LcChart, LcTip, LcLegend } from '../styled_pages/EventRecord.styled';
-import { gcnNo, eventObservations, fmtSinceTrigger, isEventLight, type ObservationRow } from '../utils/observations';
+import { circularLabel, eventObservations, fmtSinceTrigger, isEventLight, type ObservationRow } from '../utils/observations';
 import { RecordSection, SectionToggle } from './RecordSection';
 
 /* The burst's X-ray light curve: UKSSDC's Swift-XRT 0.3-10 keV flux against time since the BAT
@@ -185,14 +185,14 @@ export function EventLightCurve({ curves, circulars, t0, onOpenCircular }: {
               )}
               <br />{fmtSinceTrigger(hp.t)} · {hp.from === 'ukssdc'
                 ? `Swift-XRT ${MODE_LABEL[hp.mode] ?? hp.mode} (UKSSDC)`
-                : `${hp.label ?? 'Circular'}, GCN ${gcnNo(hp.alertKey!)}`}
+                : `${hp.label ?? 'Circular'}, ${circularLabel(hp.alertKey!)}`}
             </LcTip>
           )}
         </LcWrap></LcScroll>
         {gcn.length > 0 && (
           <Disclaimer>
             Circular values: {[...new Set(gcn.map(p => p.alertKey!))].map((k, i) => (
-              <span key={k}>{i ? ', ' : ''}<UrlLink href={`#circ-${k}`} onClick={e => { e.preventDefault(); onOpenCircular(k); }}>GCN {gcnNo(k)}</UrlLink></span>
+              <span key={k}>{i ? ', ' : ''}<UrlLink href={`#circ-${k}`} onClick={e => { e.preventDefault(); onOpenCircular(k); }}>{circularLabel(k)}</UrlLink></span>
             ))}. Times are since the trigger each circular names{ukssdc.length ? ', usually the same BAT trigger as the curve' : ''}; a
             circular may quote an absorbed or unabsorbed flux, or a different band{ukssdc.length ? ', so its values can sit off the curve' : ', so values from different circulars may not line up'}.
           </Disclaimer>

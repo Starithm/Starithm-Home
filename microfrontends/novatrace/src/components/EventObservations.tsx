@@ -4,7 +4,7 @@ import {
   TableWrap, Table, UrlLink, ShowMore, Disclaimer, ObsChart, ObsRow, AssumptionNote,
 } from '../styled_pages/EventRecord.styled';
 import {
-  gcnNo, shownObservations, observationsCoverage, fmtObservationValue, fmtSinceTrigger, fmtObservationUtcCell, isStacked, fmtExposure,
+  circularLabel, shownObservations, observationsCoverage, fmtObservationValue, fmtSinceTrigger, fmtObservationUtcCell, isStacked, fmtExposure,
   fmtNormalised, fmtNormalisedAt, normAssumptions,
   REGIMES, type Observation, type Regime, type ObservationRow,
 } from '../utils/observations';
@@ -156,7 +156,7 @@ export function EventObservations({ circulars, t0, onOpenCircular }: {
                         style={{ maxWidth: 180, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{o.instrument || '—'}</td>}
                       <td>
                         <UrlLink href={`#circ-${o.alertKey}`} onClick={e => { e.preventDefault(); onOpenCircular(o.alertKey); }}>
-                          GCN {gcnNo(o.alertKey)}
+                          {circularLabel(o.alertKey)}
                         </UrlLink>
                       </td>
                     </ObsRow>

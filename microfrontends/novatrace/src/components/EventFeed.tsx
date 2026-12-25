@@ -10,6 +10,7 @@ import {
   Feed, DayLabel, Post, PostHead, Avatar, AvatarStack, Mini, Name, Byline, With, Tags, Tag, Headline, Sky, Update, UpdateHead,
   Meta, Quiet, QuietHead, QuietToggle, QuietRow, Dot, Faint, Right, Empty, Also, ViewBar, SkyWrap, SkyNote,
 } from '../styled_pages/EventFeed.styled';
+import { circularLabel } from '../utils/observations';
 
 /* The event list as a feed at phone width (browser and installed app); the desktop keeps
    EventsTable (?table shows it on a phone). An event gets a post when it has a circular, or a headline and a
@@ -41,7 +42,6 @@ const firstSentence = (s: string) => {
   const m = s.match(/^.*?[.!?](\s|$)/);
   return (m ? m[0] : s).trim();
 };
-const gcnLabel = (key: string) => key.replace(/^GCN-(\d+).*$/, 'GCN $1').replace(/^ATEL-(\d+).*$/i, 'ATel $1');
 
 function dayLabel(day: string): string {
   const today = new Date().toISOString().slice(0, 10);
@@ -255,7 +255,7 @@ function FeedPost({ e, also, hrefFor }: { e: Event; also: Event[]; hrefFor: (e: 
       )}
       {lc && e.headline && (
         <Update>
-          <UpdateHead>{gcnLabel(lc.key)} · {getTimeAgo(new Date(lc.date))}</UpdateHead>
+          <UpdateHead>{circularLabel(lc.key)} · {getTimeAgo(new Date(lc.date))}</UpdateHead>
           {firstSentence(lc.summary)}
         </Update>
       )}

@@ -44,7 +44,7 @@ import { EventAsk } from '../components/EventAsk';
 import { SkyCutoutFigure } from '../components/SkyCutout';
 import { SKY_CUTOUT_MAX_ERR_DEG } from '@novatrace/lib/skyCutouts';
 import { keyFacts, type Energetics } from '../utils/keyFacts';
-import { photometryPoints, shownObservations, burstProperties, type CatalogValues, type ObservationRow } from '../utils/observations';
+import { circularLabel, photometryPoints, shownObservations, burstProperties, type CatalogValues, type ObservationRow } from '../utils/observations';
 import { swiftLinks } from '../utils/swift';
 import { utcLong } from '@shared/utils/time';
 
@@ -984,7 +984,7 @@ function EventRecord({ canonicalId }: { canonicalId?: string }) {
                         <Muted>{tPlus(event.t0, c.date)}</Muted>
                         <div style={{ minWidth: 0 }}>
                           <div>
-                            <KindTag $kind="circular">GCN {c.alertKey.replace(/^GCN-/, '')}</KindTag>
+                            <KindTag $kind="circular">{circularLabel(c.alertKey)}</KindTag>
                             <CircFacility>{(c.data?.telescopes?.facilities || [])[0] || ''}</CircFacility>
                           </div>
                           <CircSummary style={{ marginTop: 4 }}>{c.summary}</CircSummary>
@@ -1004,7 +1004,7 @@ function EventRecord({ canonicalId }: { canonicalId?: string }) {
                       </ValuesButton>
                     )}
                     {valuesOf === c.alertKey && (
-                      <ValuesPopup data-values-popup role="dialog" aria-label={`Values extracted from GCN ${c.alertKey.replace(/^GCN-/, '')}`}>
+                      <ValuesPopup data-values-popup role="dialog" aria-label={`Values extracted from ${circularLabel(c.alertKey)}`}>
                         {(vals.length > 0 || z) && (
                           <MeasureTable>
                             <tbody>

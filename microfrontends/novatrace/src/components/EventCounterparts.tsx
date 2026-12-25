@@ -7,6 +7,7 @@ import {
 import { EventSkyMap, type PointKind, type SkyPoint, type SkyRegion } from './EventSkyMap';
 import { RecordSection, SectionToggle } from './RecordSection';
 import { utcMinute } from '@shared/utils/time';
+import { circularLabel } from '../utils/observations';
 
 /* Everything NovaTrace found around an event, in one section: other events cross-match grouped
  * with it, optical candidates from the cone search (Lasair Rubin/ZTF, TNS) with the cross-match
@@ -121,7 +122,6 @@ const orList = (xs: string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -
 
 const num = (v: unknown) => (typeof v === 'number' ? (Math.abs(v) < 1e-3 || Math.abs(v) >= 1e5 ? v.toExponential(2) : String(+v.toFixed(3))) : String(v));
 
-const gcnNo = (key: string) => key.replace(/^GCN-/, 'GCN ').replace(/^ATel-/, 'ATel ');
 /* 'source': measured in a circular, role not stated by any (e.g. one of EP-FXT's six X-ray sources in a field): not a counterpart. */
 const ROLE_LABEL: Record<string, string> = { counterpart: 'Counterpart', host: 'Host galaxy', field: 'Field source', source: 'Source, role not stated' };
 const STATUS_LABEL: Record<string, string> = { asserted: 'stated', uncertain: 'candidate', ruled_out: 'ruled out' };
@@ -146,8 +146,8 @@ function skyPoints(c: Counterparts, ref: { raDeg: number; decDeg: number } | nul
       key: `reported:${o.id}`, kind: 'reported', name: reportedName(o), ra: p.raDeg, dec: p.decDeg, url: null,
       sepDeg: ref ? angSep(ref.raDeg, ref.decDeg, p.raDeg, p.decDeg) : null,
       details: [['Role', ROLE_LABEL[o.role] ?? o.role], ['Status', o.status ? STATUS_LABEL[o.status] : 'not stated'],
-        ['Position', `±${p.errorArcsec ?? '?'}″${p.instrument ? ` · ${p.instrument}` : ''} · ${gcnNo(p.alertKey)}`],
-        ['Brightest', o.brightestMagnitude ? `${magText(o.brightestMagnitude)} · ${gcnNo(o.brightestMagnitude.alertKey)}` : null]],
+        ['Position', `±${p.errorArcsec ?? '?'}″${p.instrument ? ` · ${p.instrument}` : ''} · ${circularLabel(p.alertKey)}`],
+        ['Brightest', o.brightestMagnitude ? `${magText(o.brightestMagnitude)} · ${circularLabel(o.brightestMagnitude.alertKey)}` : null]],
     });
   }
   for (const o of c.optical?.candidates ?? []) {
@@ -198,7 +198,7 @@ function ReportedTable({ reported, t0, onOpenCircular }: { reported: Reported; t
   const byId = new Map(reported.objects.map(o => [o.id, o]));
   const Circ = ({ k }: { k: string }) => (
     <a href={`https://gcn.nasa.gov/circulars/${k.replace(/^GCN-/, '')}`} target="_blank" rel="noopener noreferrer" style={{ color: 'inherit' }}
-      onClick={onOpenCircular && k.startsWith('GCN-') ? (e) => { e.preventDefault(); onOpenCircular(k); } : undefined}>{gcnNo(k)}</a>
+      onClick={onOpenCircular && k.startsWith('GCN-') ? (e) => { e.preventDefault(); onOpenCircular(k); } : undefined}>{circularLabel(k)}</a>
   );
   return (
     <TableWrap>

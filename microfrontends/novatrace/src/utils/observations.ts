@@ -57,6 +57,13 @@ export interface CatalogValues { catalog: string; catalogId: string; matchedBy: 
 /** "GCN-46098" → "46098": the number shown next to a value's source circular. */
 export const gcnNo = (k: string) => k.replace(/^GCN-/, '');
 
+/** A circular's label: "GCN-46098" → "GCN 46098", "ATel-18119" → "ATel 18119" ('#2'-style suffixes dropped).
+ *  The one place that names a source; "GCN " + gcnNo(k) read "GCN ATel-18119" for an ATel (2026-12-25). */
+export const circularLabel = (k: string) => {
+  const m = /^(GCN|ATel)-(\d+)/i.exec(k);
+  return m ? `${m[1].toUpperCase() === 'GCN' ? 'GCN' : 'ATel'} ${m[2]}` : k;
+};
+
 export const CATALOG_LABEL: Record<string, string> = {
   fermigbrst: 'GBM catalogue', swift_grb_table: 'Swift GRB table', gwtc: 'GWTC (GWOSC)', icecat: 'IceCat-1',
   // The published Konus-Wind catalogues (NovaTrace enrich step konus-wind); each value's quote names the paper.

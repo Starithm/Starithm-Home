@@ -3,7 +3,7 @@ import {
   SectionHead, SectionNote, Card, FieldHint, Muted, ScrollTableWrap, Table, UrlLink, Disclaimer,
 } from '../styled_pages/EventRecord.styled';
 import {
-  gcnNo, burstProperties, catalogUrl, fmtObservationValue, CATALOG_LABEL, PROMPT_PROPERTIES, SPECTRAL_MODEL_LABEL,
+  circularLabel, burstProperties, catalogUrl, fmtObservationValue, CATALOG_LABEL, PROMPT_PROPERTIES, SPECTRAL_MODEL_LABEL,
   type CatalogValues, type ObservationRow,
 } from '../utils/observations';
 import { RecordSection, SectionToggle } from './RecordSection';
@@ -52,7 +52,7 @@ export function EventBurstProperties({ circulars, catalogs, onOpenCircular }: {
                         : CATALOG_LABEL[o.catalog ?? ''] ?? o.catalog
                     ) : (
                       <UrlLink href={`#circ-${o.alertKey}`} onClick={e => { e.preventDefault(); onOpenCircular(o.alertKey); }}>
-                        GCN {gcnNo(o.alertKey)}
+                        {circularLabel(o.alertKey)}
                       </UrlLink>
                     )}
                   </td>
