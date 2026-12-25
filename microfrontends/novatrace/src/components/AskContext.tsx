@@ -13,7 +13,8 @@ import { getTimeAgo } from '../utils/duration';
 import { hasPosition, posErrorRadius } from '../utils/sky';
 import { useSkyCutout } from '@novatrace/lib/skyCutouts';
 import { utcSecond } from '@shared/utils/time';
-import { constraintBy, redshiftConstraintsOf, type RedshiftConstraint } from '../utils/keyFacts';
+import { circularLabel, circularUrl } from '../utils/observations';
+import { constraintBy, constraintNote, redshiftConstraintsOf, type RedshiftConstraint } from '../utils/keyFacts';
 
 /* Left-column context. An event question gets a fact sheet (and real images when they exist);
  * a topic question gets the events behind its sources. Missing fields say "not reported":
@@ -88,6 +89,11 @@ export function FactSheet({ event }: { event: AskEventFacts }) {
 type Figure = { key: string; src: string; caption: string };
 
 
+const CircLink = ({ alertKey }: { alertKey: string }) => {
+  const url = circularUrl(alertKey);
+  return url ? <Link href={url} target="_blank" rel="noopener noreferrer">{circularLabel(alertKey)}</Link> : <>{circularLabel(alertKey)}</>;
+};
+
 function ConstraintList({ items }: { items: RedshiftConstraint[] }) {
   return (
     <span style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
@@ -95,9 +101,11 @@ function ConstraintList({ items }: { items: RedshiftConstraint[] }) {
         <span key={`${k.alertKey}|${k.text}`}>
           <Mono>{k.text}</Mono>
           <span style={{ color: 'var(--text-muted)' }}> · {constraintBy(k)} · </span>
-          <Link href={`https://gcn.nasa.gov/circulars/${k.alertKey.replace(/^GCN-/, '')}`} target="_blank" rel="noopener noreferrer">
-            {k.alertKey.replace(/^GCN-/, 'GCN ')}
-          </Link>
+          <CircLink alertKey={k.alertKey} />
+          {(() => {
+            const n = constraintNote(k);
+            return n && <span style={{ color: 'var(--text-muted)' }}> · {n.text} · <CircLink alertKey={n.alertKey} /></span>;
+          })()}
         </span>
       ))}
     </span>
