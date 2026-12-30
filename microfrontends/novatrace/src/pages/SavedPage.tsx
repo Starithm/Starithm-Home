@@ -10,6 +10,13 @@ import { useEventMarks } from '@shared/components/events/marks';
 import { Navbar } from '@novatrace/components/Navbar';
 import { EventFeed } from '@novatrace/components/EventFeed';
 import * as G from '@novatrace/styled_pages/GoldSet.styled';
+import styled from 'styled-components';
+
+/* On a phone the posts run edge to edge, as on the events page: the page's own side padding on top of
+   each post's made a narrow column that cut the byline (user's screenshot, 30 Dec). */
+const FullBleed = styled.div`
+  @media (max-width: 720px) { margin: 0 -16px; }
+`;
 
 /* /novatrace/saved: the events a person saved (bookmark icon) or follows (Follow pill), newest first,
  * like saved posts. Reached from the account menu. Same feed posts as the events list. */
@@ -71,8 +78,8 @@ export default function SavedPage() {
               </Tab>
             </TabRow>
             {error ? <C.Muted role="alert">{error}</C.Muted> : (
-              <EventFeed plain events={shown ?? []} loading={!shown} empty={EMPTY[list]}
-                hrefFor={(e) => `/novatrace/events/${e.canonicalId || e.id}`} />
+              <FullBleed><EventFeed plain events={shown ?? []} loading={!shown} empty={EMPTY[list]}
+                hrefFor={(e) => `/novatrace/events/${e.canonicalId || e.id}`} /></FullBleed>
             )}
           </>
         )}
