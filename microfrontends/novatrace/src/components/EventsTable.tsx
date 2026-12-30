@@ -1,9 +1,11 @@
 import { useMemo, useState } from 'react';
 import { Event } from '@shared/types';
+import { FollowButton, SaveButton } from '@shared/components/events/EventActions';
 import { kindColor, kindLabel } from '@shared/utils/eventColors';
 import { getTimeAgo } from '../utils/duration';
 import { posErrorRadius as errorRadius, hasPosition } from '../utils/sky';
 import {
+  RowActions,
   TableShell, Scroller, HeadRow, HeadCell, SortArrow, Row, IdCell, KindChip,
   DesktopCell, MobileMeta, Foot, FootAction, DensityControl, DensityOption, EmptyState,
 } from '../styled_pages/EventsTable.styled';
@@ -27,6 +29,7 @@ const COLUMNS: Column[] = [
   { key: 'raDeg', label: 'RA°' },
   { key: 'decDeg', label: 'Dec°' },
   { key: 'posErrorDeg', label: 'Error' },
+  { key: 'posErrorDeg', label: '', sortable: false }, // Follow · Save (in the last, flexible column)
 ];
 
 function fmtT0(iso: string | null | undefined): string {
@@ -111,7 +114,7 @@ export function EventsTable({ events, selectedEvent, onSelect, onOpen }: Props) 
           const active = col.sortable !== false && sort.key === col.key;
           return (
             <HeadCell
-              key={col.label}
+              key={col.label || 'actions'}
               $active={active}
               $sortable={col.sortable}
               onClick={() => col.sortable !== false && toggleSort(col.key)}
@@ -146,6 +149,12 @@ export function EventsTable({ events, selectedEvent, onSelect, onOpen }: Props) 
               <DesktopCell $dim={0.6}>{hasPosition(e) ? fmtDeg(e.raDeg) : '—'}</DesktopCell>
               <DesktopCell $dim={0.6}>{hasPosition(e) ? fmtDeg(e.decDeg, true) : '—'}</DesktopCell>
               <DesktopCell $dim={0.5}>{fmtErr(e.posErrorDeg)}</DesktopCell>
+              {(e.canonicalId || e.id) && (
+                <RowActions onDoubleClick={ev => ev.stopPropagation()}>
+                  <SaveButton canonicalId={e.canonicalId || e.id} size={16} />
+                  <FollowButton canonicalId={e.canonicalId || e.id} name={e.canonicalId || e.id} small quiet />
+                </RowActions>
+              )}
 
               <MobileMeta>
                 <span>{e.sourceName || '—'}</span>
