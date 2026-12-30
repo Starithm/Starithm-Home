@@ -17,6 +17,7 @@ import {
   Crosshair,
   Info,
   Bell,
+  Bookmark,
 } from 'lucide-react';
 import { API_ENDPOINTS } from '@shared/lib/config';
 import { ErrorComponent, CelestialSphere } from '@shared/components';
@@ -25,6 +26,8 @@ import { StarithmUserButton } from '@shared/components/StarithmUserButton';
 import { WatchNudge } from '@shared/components/watch/WatchNudge';
 import { isWatchKind } from '@shared/components/watch/watch';
 import { saveReturnUrl } from '@shared/lib/auth';
+import { Link } from 'react-router-dom';
+import { useEventMarks } from '@shared/components/events/marks';
 import { getTimeAgo } from '../utils/duration';
 import { EventsTable } from '../components/EventsTable';
 import { EventFeed } from '../components/EventFeed';
@@ -418,6 +421,11 @@ export default function EventLevel() {
     }
   };
 
+  // "Saved" pill (option B, 30 Dec): only once the person has saved or followed something, first in the row
+  // so a phone shows it without scrolling the pills.
+  const marks = useEventMarks();
+  const markCount = new Set([...marks.saved, ...marks.following]).size;
+
   const displayAlertKinds = filterOptions?.alertKinds?.length ? filterOptions.alertKinds : ['grb', 'gw', 'neutrino', 'frb', 'xray'];
   const displaySourceNames = filterOptions?.sourceNames?.length ? filterOptions.sourceNames : ['Fermi GBM', 'Swift BAT', 'IceCube', 'LVK', 'SVOM', 'Einstein Probe WXT', 'CHIME', 'DSA-110'];
 
@@ -430,6 +438,12 @@ export default function EventLevel() {
 
             {/* Filter pills */}
             <FilterPillsRow $scroll={feed}>
+              {marks.loaded && markCount > 0 && (
+                <FilterPill as={Link} to="/novatrace/saved" title="Events you saved or follow" style={{ textDecoration: 'none' }}>
+                  <Bookmark size={12} />
+                  Saved · {markCount}
+                </FilterPill>
+              )}
               {/* Date range pill */}
               <FilterPillWrapper ref={dateRef}>
                 <FilterPill $active onClick={() => { const r = dateRef.current?.getBoundingClientRect(); if (r) setDropdownPos({ top: r.bottom + 6, left: r.left }); setOpenPill(p => p === 'date' ? null : 'date'); }}>

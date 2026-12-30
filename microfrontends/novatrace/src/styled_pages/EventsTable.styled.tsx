@@ -228,3 +228,15 @@ export const EmptyState = styled.div`
   font-size: 12px;
   color: ${line(0.4)};
 `;
+
+/* Save and Follow at the end of a row (the flexible last column), right-aligned. Hidden at phone width,
+   where the feed (EventFeed) has its own action row. */
+export const RowActions = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  @media (max-width: 900px) {
+    display: none;
+  }
+`;

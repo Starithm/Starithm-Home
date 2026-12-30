@@ -9,6 +9,7 @@ import CircularArchive from '../../microfrontends/novatrace/src/pages/CircularAr
 import NotFound from '../../microfrontends/novatrace/src/pages/NotFound';
 import GoldSetPage from '../../microfrontends/novatrace/src/pages/GoldSetPage';
 import WatchPage from '../../microfrontends/novatrace/src/pages/WatchPage';
+import SavedPage from '../../microfrontends/novatrace/src/pages/SavedPage';
 import WatchUnsubscribePage from '../../microfrontends/novatrace/src/pages/WatchUnsubscribePage';
 import PositionPage from '../../microfrontends/novatrace/src/pages/PositionPage';
 
@@ -42,6 +43,9 @@ const NovaTraceMicrofrontend: React.FC = () => {
       // Evren watch: saved interests, emailed when matching events arrive.
       case '/novatrace/watch':
         return <WatchPage />;
+      // Saved and followed events, like saved posts (account menu → Saved events).
+      case '/novatrace/saved':
+        return <SavedPage />;
       case '/novatrace/watch/unsubscribe':
         return <WatchUnsubscribePage />;
       // What Starithm holds at a sky position + time; ALeRCE's object explorer links here (?src=alerce&oid=…).

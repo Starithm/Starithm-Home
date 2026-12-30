@@ -8,9 +8,12 @@ import { posErrorRadius, formatSeparation } from '../utils/sky';
 import { useSkyCutout } from '../lib/skyCutouts';
 import {
   Feed, DayLabel, Post, PostHead, Avatar, AvatarStack, Mini, Name, Byline, With, Tags, Tag, Headline, Sky, Update, UpdateHead,
-  Meta, Quiet, QuietHead, QuietToggle, QuietRow, Dot, Faint, Right, Empty, Also, ViewBar, SkyWrap, SkyNote,
+  Actions, Act, ActSpacer, Quiet, QuietHead, QuietToggle, QuietRow, Dot, Faint, Right, Empty, Also, ViewBar, SkyWrap, SkyNote,
 } from '../styled_pages/EventFeed.styled';
 import { circularLabel } from '../utils/observations';
+import { ScrollText, RadioTower } from 'lucide-react';
+import { ShareButton } from '@shared/components/ShareButton';
+import { FollowButton, SaveButton } from '@shared/components/events/EventActions';
 
 /* The event list as a feed at phone width (browser and installed app); the desktop keeps
    EventsTable (?table shows it on a phone). An event gets a post when it has a circular, or a headline and a
@@ -64,6 +67,11 @@ interface Props {
   hrefFor: (e: Event) => string;
   /** The list is still being fetched: say so instead of "No events match". */
   loading?: boolean;
+  /** The Saved page: every event as a post, in the given order (newest saved first), with no day
+   *  headings, no grouping and no "quiet triggers" fold. */
+  plain?: boolean;
+  /** Shown when the list is empty (default: "No events match these filters."). */
+  empty?: string;
 }
 
 /* Back from an event lands on the card that was opened (2026-12-24): the card's id is kept for this tab,
@@ -110,7 +118,7 @@ function groupItems(events: Event[], grouped: boolean): Item[] {
 
 const GROUP_PREF = 'starithm.feed.grouped';
 
-export function EventFeed({ events, hrefFor, loading }: Props) {
+export function EventFeed({ events, hrefFor, loading, plain, empty }: Props) {
   const [grouped, setGrouped] = useState(() => {
     try { return localStorage.getItem(GROUP_PREF) !== '0'; } catch { return true; }
   });
@@ -142,7 +150,8 @@ export function EventFeed({ events, hrefFor, loading }: Props) {
     requestAnimationFrame(() => el.scrollIntoView({ block: 'center' }));
   }, [days, events.length]);
 
-  if (!events.length) return <Feed><Empty>{loading ? 'Loading events…' : 'No events match these filters.'}</Empty></Feed>;
+  if (!events.length) return <Feed><Empty>{loading ? 'Loading events…' : (empty ?? 'No events match these filters.')}</Empty></Feed>;
+  if (plain) return <Feed>{events.map(e => <FeedPost key={idOf(e)} e={e} also={[]} hrefFor={hrefFor} />)}</Feed>;
 
   const hasGroups = events.some(e => e.matchGroup);
   return (
@@ -215,11 +224,11 @@ function FeedPost({ e, also, hrefFor }: { e: Event; also: Event[]; hrefFor: (e: 
           <Avatar $color={colour}><KindAvatar kind={kindKey(e.alertKind)} label={kindLabel(e.alertKind)} /></Avatar>
           {others.slice(0, 2).map(o => <Mini key={o} title={o}>{initials(o)}</Mini>)}
         </AvatarStack>
-        <div style={{ minWidth: 0 }}>
+        <div style={{ minWidth: 0, flex: 1 }}>
           <Name>{nameOf(e)}</Name>
           <Byline>
             {e.sourceName || '—'}
-            {e.t0 && ` · ${utcTime(e.t0)} UTC · ${getTimeAgo(new Date(e.t0))}`}
+            {e.t0 && ` · ${getTimeAgo(new Date(e.t0))} · ${utcTime(e.t0)} UTC`}
           </Byline>
           {others.length > 0 && (
             <With>with {others.slice(0, 2).join(', ')}{others.length > 2 ? ` + ${others.length - 2} more` : ''}</With>
@@ -238,6 +247,7 @@ function FeedPost({ e, also, hrefFor }: { e: Event; also: Event[]; hrefFor: (e: 
             </Also>
           )}
         </div>
+        {idOf(e) && <FollowButton canonicalId={idOf(e)} name={nameOf(e)} small />}
       </PostHead>
       {(well || active || kindTag) && (
         <Tags>
@@ -259,12 +269,15 @@ function FeedPost({ e, also, hrefFor }: { e: Event; also: Event[]; hrefFor: (e: 
           {firstSentence(lc.summary)}
         </Update>
       )}
-      <Meta>
-        {e.circularCount !== undefined && <span>{n} circular{n === 1 ? '' : 's'}</span>}
-        {e.noticeCount !== undefined && <span>{e.noticeCount} notice{e.noticeCount === 1 ? '' : 's'}</span>}
-        {err != null && <span>± {formatSeparation(err)}</span>}
-        <span>Open ›</span>
-      </Meta>
+      {/* Like a social post's like / comment / share / save row, with counts in words (option B: a new
+          platform, so "7 circulars" rather than a bare 7). The counts open the post like the rest of it. */}
+      <Actions>
+        {e.circularCount !== undefined && <Act title="GCN Circulars about this event"><ScrollText size={22} strokeWidth={1.8} />{n} circular{n === 1 ? '' : 's'}</Act>}
+        {e.noticeCount !== undefined && <Act title="Machine notices (GCN / instrument alerts)"><RadioTower size={22} strokeWidth={1.8} />{e.noticeCount} notice{e.noticeCount === 1 ? '' : 's'}</Act>}
+        <ShareButton variant="icon" title={nameOf(e)} url={`${window.location.origin}${href}`} />
+        <ActSpacer />
+        {idOf(e) && <SaveButton canonicalId={idOf(e)} />}
+      </Actions>
     </Post>
   );
 }

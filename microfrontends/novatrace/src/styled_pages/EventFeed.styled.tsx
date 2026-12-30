@@ -91,6 +91,10 @@ export const Byline = styled.div`
   font-size: 11px;
   color: var(--text-muted);
   margin-top: 1px;
+  /* One line beside the Follow pill: the age comes before the UTC time, so a narrow screen cuts the time. */
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 `;
 
 export const Tags = styled.div`
@@ -167,13 +171,30 @@ export const UpdateHead = styled.span`
   margin-bottom: 2px;
 `;
 
-export const Meta = styled.div`
+/* The action row under a post: circulars, notices, share … save (design option B, 2026-12-30).
+   Icon buttons are 40 px square; the negative margin lines the first icon up with the text above. */
+export const Actions = styled.div`
   display: flex;
-  gap: 14px;
+  align-items: center;
+  gap: 2px;
+  margin: 2px -8px -6px;
+`;
+
+export const Act = styled.span`
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 8px;
   font-family: var(--font-mono);
-  font-size: 11.5px;
-  color: var(--text-muted);
-  & > :last-child { margin-left: auto; }
+  font-size: 13px;
+  color: var(--text-body);
+  white-space: nowrap;
+  & > svg { color: var(--text-secondary); flex: none; }
+`;
+
+export const ActSpacer = styled.span`
+  flex: 1;
 `;
 
 export const Quiet = styled.div`

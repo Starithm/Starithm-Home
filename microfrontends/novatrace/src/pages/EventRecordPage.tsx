@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { FollowButton, SaveButton } from '@shared/components/events/EventActions';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Copy, Check, ExternalLink, Share2 } from 'lucide-react';
 import { API_ENDPOINTS } from '@shared/lib/config';
@@ -586,6 +587,8 @@ function EventRecord({ canonicalId }: { canonicalId?: string }) {
           <strong>{event.canonicalId}</strong>
         </Crumbs>
         <TopActions>
+          <FollowButton canonicalId={event.canonicalId} name={eventTitle(event)} small />
+          <SaveButton canonicalId={event.canonicalId} size={18} />
           <GhostButton onClick={copyLink}>
             {copied ? <Check size={12} /> : canShare ? <Share2 size={12} /> : <Copy size={12} />}{copied ? 'Copied' : canShare ? 'Share' : 'Copy link'}
           </GhostButton>

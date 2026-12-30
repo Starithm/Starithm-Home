@@ -34,6 +34,14 @@ const urlB64ToBytes = (b64: string) => {
 
 const registration = () => navigator.serviceWorker.register('/sw.js', { scope: '/' });
 
+/** True when this browser already has a push subscription for the site (no request to the server).
+ *  The Follow button uses it to decide whether to offer "turn on notifications". */
+export async function pushSubscribedHere(): Promise<boolean> {
+  if (!supported() || Notification.permission !== 'granted') return false;
+  const reg = await navigator.serviceWorker.getRegistration('/').catch(() => undefined);
+  return !!(await reg?.pushManager.getSubscription().catch(() => null));
+}
+
 export function usePush() {
   const api = useWatchApi();
   const [state, setState] = useState<PushState>('loading');
