@@ -11,6 +11,8 @@ export type WatchFilter = { kinds?: string[]; instruments?: string[]; requirePos
 export type WatchRule = {
   id: string; name: string; text: string | null; filter: WatchFilter; mode: 'instant' | 'daily'; digest_hour: number;
   active: boolean; description: string; created_at: string;
+  /** Update pushes for an event after its first alert (NovaTrace notification service). Absent before the API has it. */
+  push_updates?: boolean;
 };
 export type WatchDraft = { id?: string; name: string; text: string; filter: WatchFilter; mode: 'instant' | 'daily'; utcHour: number };
 
