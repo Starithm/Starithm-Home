@@ -103,6 +103,10 @@ interface PublicEvent {
   group?: { triggers: GroupTrigger[]; notices: (Notice & { canonicalId: string })[] } | null;
   /** The id asked for, when that trigger was merged into this record (the URL then moves here). */
   mergedFrom?: string | null;
+  /** 'retracted' when its team withdrew it (a GW Retraction notice, or a circular saying the trigger is not real);
+      the page stays, lists leave it out. retraction names the circular when one did it (NovaTrace retraction.ts). */
+  status?: 'active' | 'retracted' | 'superseded' | null;
+  retraction?: { alertKey: string; subject: string } | null;
   /** The address was one of the event's names, not its id (API alias lookup). */
   requestedAs?: string | null;
   /** A counterpart's more precise position (e.g. an optical afterglow candidate), kept beside the event's own
@@ -657,6 +661,21 @@ function EventRecord({ canonicalId }: { canonicalId?: string }) {
             {/* "GRB 261218D: <headline>" (user, 2026-12-19). The name stays mono and first; the model's line follows in
                 prose. The tab title and search snippet keep the bare name. */}
             <Headline>{eventTitle(event)}{lede && <HeadlineLede>: {lede}</HeadlineLede>}</Headline>
+            {event.status === 'retracted' && (
+              <OriginNote>
+                <strong>Retracted.</strong>{' '}
+                {event.retraction ? (
+                  <>
+                    {event.retraction.alertKey.replace(/^GCN-/, 'GCN ')} says{' '}
+                    <UrlLink href={`https://gcn.nasa.gov/circulars/${event.retraction.alertKey.replace(/^GCN-/, '')}`} target="_blank" rel="noopener noreferrer">
+                      “{event.retraction.subject}”
+                    </UrlLink>. The record is kept, but it is not listed with real events.
+                  </>
+                ) : (
+                  <>The team that reported it withdrew it. The record is kept, but it is not listed with real events.</>
+                )}
+              </OriginNote>
+            )}
             {mergedFrom && mergedFrom !== event.canonicalId && (
               <OriginNote>
                 <strong>{mergedFrom} was merged into this event.</strong> It was the same burst, so its notices are here.
