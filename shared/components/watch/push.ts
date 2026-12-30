@@ -97,7 +97,8 @@ export function usePush() {
 
   const test = () => run(async () => {
     const r = await api(API_ENDPOINTS.watchPushTest, { method: 'POST' });
-    setNote(r.failed ? `Sent to ${r.sent} device${r.sent === 1 ? '' : 's'}; ${r.failed} did not accept it.` : `Test sent to ${r.sent} device${r.sent === 1 ? '' : 's'}.`);
+    // The notification service sends it within ~10 s (novatrace only queues it, 30 Dec 2026).
+    setNote(`Test on its way to ${r.sent} device${r.sent === 1 ? '' : 's'}; it should arrive within a few seconds.`);
   });
 
   return { state, devices, busy, error, note, enable, disable, test };

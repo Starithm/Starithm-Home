@@ -20,9 +20,10 @@ export function WatchManager({ heading }: { heading?: string } = {}) {
   const load = useCallback(() => api(API_ENDPOINTS.watch).then((b) => { setRules(b.rules ?? []); setError(null); }).catch((e) => setError((e as Error).message)), [api]);
   useEffect(() => { if (isLoaded && isSignedIn) load(); }, [isLoaded, isSignedIn]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const act = async (r: WatchRule, what: 'pause' | 'resume' | 'delete') => {
+  const act = async (r: WatchRule, what: 'pause' | 'resume' | 'delete' | 'updates-on' | 'updates-off') => {
     try {
       if (what === 'delete') await api(API_ENDPOINTS.watchRule(r.id), { method: 'DELETE' });
+      else if (what === 'updates-on' || what === 'updates-off') await api(API_ENDPOINTS.watchRule(r.id), { method: 'POST', body: JSON.stringify({ rule: { pushUpdates: what === 'updates-on' } }) });
       else await api(API_ENDPOINTS.watchRule(r.id), { method: 'POST', body: JSON.stringify({ rule: { active: what === 'resume' } }) });
       await load();
     } catch (e) { setError((e as Error).message); }
@@ -59,6 +60,14 @@ export function WatchManager({ heading }: { heading?: string } = {}) {
                 <S.RuleName>{r.name}{!r.active && <S.Badge>Paused</S.Badge>}</S.RuleName>
                 {r.description.toLowerCase() !== r.name.toLowerCase() && <S.RuleDesc>{r.description}</S.RuleDesc>}
                 <C.Muted>{r.mode === 'daily' ? `Daily digest at ${localTimeOfUtcHour(r.digest_hour)}` : 'An email for each event'}</C.Muted>
+                {/* Instant alerts only: after the first email, a push when the event changes (sent from the
+                    notification service to this account's devices with notifications on). */}
+                {r.mode === 'instant' && (
+                  <C.CheckRow>
+                    <input type="checkbox" checked={!!r.push_updates} onChange={(e) => act(r, e.target.checked ? 'updates-on' : 'updates-off')} />
+                    <span>Push updates after the first alert: a better position, a counterpart, a redshift, new circulars, a retraction</span>
+                  </C.CheckRow>
+                )}
               </S.RuleMain>
               <S.RuleActions>
                 <C.QuietButton type="button" onClick={() => act(r, r.active ? 'pause' : 'resume')}>{r.active ? 'Pause' : 'Resume'}</C.QuietButton>
