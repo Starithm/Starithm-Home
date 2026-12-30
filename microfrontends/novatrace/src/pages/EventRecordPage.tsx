@@ -21,13 +21,13 @@ import {
   FieldGrid, Field, FieldLabel, FieldValue, FieldHint,
   Muted,
   Row, Stack, Topic, Phase, PayloadWrap, PayloadTable,
-  Tabs, Tab, CircCard, CircHead, CircSummary, Chip, CircBody,
+  Tabs, Tab, CircCard, CircHead, Chip, CircBody,
   MeasureTable, TableWrap, Table, RawText, InlineActions,
   Cite, CiteLabel, Empty, Figures, Figure,
   UrlList, UrlLink, MiniLabel, CircFacility,
   MetaLine, TableHead, Disclaimer, SIGNIFICANCE, LocBlock, LocRow, LocStar,
   RedshiftPill, RedshiftNote, TriggerCards, TriggerName,
-  KindTag, TimeGrid, ValuesButton, ValuesPopup, HeadlineLede, Media, MediaPanel,
+  KindTag, TimeGrid, CircTagLine, CircChips, CircSummaryCell, ValuesButton, ValuesPopup, HeadlineLede, Media, MediaPanel,
 } from '../styled_pages/EventRecord.styled';
 import { eventRedshifts, needsLabel, readRedshift, withoutRuledOut } from '../utils/redshift';
 import { EventCounterparts, counterpartsCount, type Counterparts, type Reported } from '../components/EventCounterparts';
@@ -985,17 +985,17 @@ function EventRecord({ canonicalId }: { canonicalId?: string }) {
                     <CircHead onClick={() => toggle(openCirc, setOpenCirc)(c.alertKey)} aria-expanded={open}>
                       <TimeGrid $pad={nValues > 0}>
                         <Muted>{tPlus(event.t0, c.date)}</Muted>
-                        <div style={{ minWidth: 0 }}>
-                          <div>
-                            <KindTag $kind="circular">{circularLabel(c.alertKey)}</KindTag>
-                            <CircFacility>{(c.data?.telescopes?.facilities || [])[0] || ''}</CircFacility>
-                          </div>
-                          <CircSummary style={{ marginTop: 4 }}>{c.summary}</CircSummary>
-                        </div>
-                        <span style={{ display: 'flex', gap: 6 }}>
+                        {/* Room on the right for the Values button: this first row only, so the summary below
+                            keeps the full width (phone screenshot, 30 Dec). */}
+                        <CircTagLine $pad={nValues > 0}>
+                          <KindTag $kind="circular">{circularLabel(c.alertKey)}</KindTag>
+                          <CircFacility>{(c.data?.telescopes?.facilities || [])[0] || ''}</CircFacility>
+                        </CircTagLine>
+                        <CircChips>
                           {(c.tags || []).slice(0, 2).map(tg => <Chip key={tg}>{tg}</Chip>)}
                           {figs.length > 0 && <Chip>{figs.length} fig</Chip>}
-                        </span>
+                        </CircChips>
+                        <CircSummaryCell>{c.summary}</CircSummaryCell>
                       </TimeGrid>
                     </CircHead>
 

@@ -1176,11 +1176,32 @@ export const KindTag = styled.span<{ $kind: 'notice' | 'circular' }>`
 export const TimeGrid = styled.div<{ $pad?: boolean }>`
   display: grid;
   grid-template-columns: 86px minmax(0, 1fr) auto;
-  gap: 12px;
+  gap: 4px 12px;
   align-items: baseline;
   width: 100%;
   padding-right: ${p => (p.$pad ? '84px' : '0')};
-  @media (max-width: 700px) { grid-template-columns: 64px minmax(0, 1fr); padding-right: ${p => (p.$pad ? '84px' : '0')}; }
+  /* On a phone only the circular's tag row leaves room for the Values button (CircTagLine). */
+  @media (max-width: 700px) { grid-template-columns: 64px minmax(0, 1fr); padding-right: 0; }
+`;
+
+/* A circular's card head: time | tag + facility | chips on the first row, the summary under them. On a
+   desktop the summary stays in the text column; on a phone it takes the full width of the card, and only
+   the tag row leaves room for the Values button (the summary was a 190 px column, 30 Dec). */
+export const CircTagLine = styled.div<{ $pad?: boolean }>`
+  min-width: 0;
+  padding-right: ${p => (p.$pad ? '84px' : '0')};
+  @media (min-width: 701px) { padding-right: 0; }
+`;
+
+export const CircChips = styled.span`
+  display: flex;
+  gap: 6px;
+  @media (max-width: 700px) { grid-column: 2; &:empty { display: none; } }
+`;
+
+export const CircSummaryCell = styled(CircSummary)`
+  grid-column: 2;
+  @media (max-width: 700px) { grid-column: 1 / -1; margin-top: 4px; }
 `;
 
 export const ValuesButton = styled.button`
