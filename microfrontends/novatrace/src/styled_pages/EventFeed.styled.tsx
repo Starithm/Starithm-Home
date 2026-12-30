@@ -71,9 +71,8 @@ export const With = styled.div`
   font-size: 11px;
   color: var(--text-faint);
   margin-top: 1px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  /* Wraps (who observed is the point of the line); FeedPost already caps it at two names + "N more". */
+  overflow-wrap: anywhere;
 `;
 
 export const Name = styled.div`
@@ -91,10 +90,9 @@ export const Byline = styled.div`
   font-size: 11px;
   color: var(--text-muted);
   margin-top: 1px;
-  /* One line beside the Follow pill: the age comes before the UTC time, so a narrow screen cuts the time. */
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  /* Wraps rather than cutting: beside the Follow pill a long instrument ("Einstein Probe WXT") lost the
+     age and time (user, 30 Dec). */
+  overflow-wrap: anywhere;
 `;
 
 export const Tags = styled.div`
