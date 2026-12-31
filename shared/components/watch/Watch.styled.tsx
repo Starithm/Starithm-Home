@@ -202,3 +202,17 @@ export const Steps = styled.div`
   & ol { margin: 0; padding-left: 20px; color: var(--text-secondary); line-height: 1.6; }
   & strong { color: var(--text-body); }
 `;
+
+/* Under a rule with push updates on when the account has no device: what to do so they arrive. */
+export const DeviceHint = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+  padding: 8px 10px;
+  border-left: 2px solid var(--line-hover);
+  color: var(--text-secondary);
+  font-size: 13px;
+  & > span { flex: 1 1 240px; }
+`;
