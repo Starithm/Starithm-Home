@@ -20,7 +20,6 @@ export interface AfterglowFit {
     model: string; alpha: number; alpha_err: number; alpha_after_break?: number; alpha_after_break_err?: number;
     t_break?: string; t_break_s?: number; t_break_range?: string; reduced_chi2: number | null; at_1_day: Record<string, number>;
   };
-  points_used?: { band: string; t_since_t0_s: number }[];
   n_points?: number; limits_in_conflict?: unknown[];
 }
 const LOG_1D = Math.log10(86400);
@@ -33,11 +32,13 @@ export function fitMag(f: NonNullable<AfterglowFit['fit']>, band: string, t: num
   const xb = Math.log10(f.t_break_s);
   return m1 + 2.5 * (f.alpha * (Math.min(xv, xb) - Math.min(LOG_1D, xb)) + f.alpha_after_break * (Math.max(xv - xb, 0) - Math.max(LOG_1D - xb, 0)));
 }
-/** Lines for the best-sampled bands only (a burst like GRB 221009A has 30+ bands). Vega bands are left out: the chart
- *  draws points in AB, the fit keeps Vega magnitudes as reported (their own offset), so a Vega line would sit off its points. */
-export function fitBands(fitRes: AfterglowFit, max = 3): string[] {
+/** Lines for the best-sampled bands only (a burst like GRB 221009A has 30+ bands), counted on the chart's own detections:
+ *  the endpoint lists at most 80 points (the first 80 in time), so its list cut GRB 221009A's lines off at ~1.5 d.
+ *  Vega bands are left out: the chart draws points in AB, the fit keeps Vega magnitudes as reported (their own offset,
+ *  band "R (Vega)"), so a Vega line would sit off its points. */
+export function fitBands(f: NonNullable<AfterglowFit['fit']>, pts: PhotometryPoint[], max = 3): string[] {
   const n = new Map<string, number>();
-  for (const p of fitRes.points_used ?? []) if (!/\(Vega\)/.test(p.band)) n.set(p.band, (n.get(p.band) ?? 0) + 1);
+  for (const p of pts) if (!p.limit && p.band && f.at_1_day[p.band] != null && !/vega/i.test(p.reported?.system ?? '')) n.set(p.band, (n.get(p.band) ?? 0) + 1);
   return [...n.entries()].filter(([, k]) => k >= 3).sort((a, b) => b[1] - a[1]).slice(0, max).map(([b]) => b);
 }
 const fmtA = (v: number, e?: number) => `${v.toFixed(2)}${e != null ? ` ± ${e.toFixed(2)}` : ''}`;
@@ -56,7 +57,9 @@ export function AskAfterglow({ points, kind, onOpen, fit }: { points: Photometry
 
   const lx = pts.map((p) => Math.log10(p.dtS));
   const xa = Math.min(...lx) - 0.15, xb = Math.max(...lx) + 0.15;
-  const mags = pts.flatMap((p) => (p.err ? [p.mag - p.err, p.mag + p.err] : [p.mag]));
+  // An error over 1 mag (a mis-read value in a circular; GRB 221009A has errors of 10+ mag) doesn't set the axis:
+  // it stretched the chart to 0–38 mag. Its bar is clipped to the plot instead.
+  const mags = pts.flatMap((p) => (p.err && p.err <= 1 ? [p.mag - p.err, p.mag + p.err] : [p.mag]));
   const ya = Math.floor((Math.min(...mags) - 0.3) * 2) / 2, yb = Math.ceil((Math.max(...mags) + 0.3) * 2) / 2;
   const x = (s: number) => L + ((Math.log10(s) - xa) / (xb - xa || 1)) * (W - L - R);
   const y = (m: number) => T + ((m - ya) / (yb - ya || 1)) * (H - T - B);   // brighter (smaller) at the top
@@ -75,8 +78,8 @@ export function AskAfterglow({ points, kind, onOpen, fit }: { points: Photometry
 
   // The fit (event page only): a line per best-sampled band over that band's own time range, coloured like its points.
   const f = fit?.fit ?? null;
-  const lines = f ? fitBands(fit!).map((band) => {
-    const ts = (fit!.points_used ?? []).filter((p) => p.band === band).map((p) => p.t_since_t0_s).filter((t) => t > 0);
+  const lines = f ? fitBands(f, pts).map((band) => {
+    const ts = pts.filter((p) => p.band === band && !p.limit).map((p) => p.dtS);
     const famOf = pts.find((p) => p.band === band)?.family ?? 'white';
     const lo = Math.log10(Math.min(...ts)), hi = Math.log10(Math.max(...ts));
     const xs = Array.from({ length: 41 }, (_, i) => 10 ** (lo + ((hi - lo) * i) / 40));
@@ -138,7 +141,7 @@ export function AskAfterglow({ points, kind, onOpen, fit }: { points: Photometry
             <text className="axis-title" transform={`translate(11 ${(T + H - B) / 2}) rotate(-90)`} textAnchor="middle">AB magnitude</text>
             <image href="/logo_without_name.png" x={W - R - 24} y={T + 4} width={20} height={20} opacity={0.8} />
             {pts.map((p, i) => (!p.limit && p.err ? (
-              <g key={`e${i}`} className={`${cls(p)} err`}><line x1={x(p.dtS)} x2={x(p.dtS)} y1={y(p.mag - p.err)} y2={y(p.mag + p.err)} /></g>
+              <g key={`e${i}`} className={`${cls(p)} err`}><line x1={x(p.dtS)} x2={x(p.dtS)} y1={y(Math.max(ya, p.mag - p.err))} y2={y(Math.min(yb, p.mag + p.err))} /></g>
             ) : null))}
             {pts.map((p, i) => (p.limit
               ? <path key={i} className={`${cls(p)} lim`} d={TRIANGLE(x(p.dtS), y(p.mag))} />
