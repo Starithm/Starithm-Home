@@ -140,8 +140,10 @@ export function AskAfterglow({ points, kind, onOpen, fit }: { points: Photometry
             <text className="axis-title" x={(L + W - R) / 2} y={H - 4} textAnchor="middle">{String(kind ?? '').toLowerCase() === 'grb' ? 'Time since the burst' : 'Time since the trigger'}</text>
             <text className="axis-title" transform={`translate(11 ${(T + H - B) / 2}) rotate(-90)`} textAnchor="middle">AB magnitude</text>
             <image href="/logo_without_name.png" x={W - R - 24} y={T + 4} width={20} height={20} opacity={0.8} />
-            {pts.map((p, i) => (!p.limit && p.err ? (
-              <g key={`e${i}`} className={`${cls(p)} err`}><line x1={x(p.dtS)} x2={x(p.dtS)} y1={y(Math.max(ya, p.mag - p.err))} y2={y(Math.min(yb, p.mag + p.err))} /></g>
+            {/* An error over 1 mag is a mis-read value (NovaTrace #409: the magnitude stored as its own error), not a
+                measurement: no bar; the tooltip still gives it. */}
+            {pts.map((p, i) => (!p.limit && p.err && p.err <= 1 ? (
+              <g key={`e${i}`} className={`${cls(p)} err`}><line x1={x(p.dtS)} x2={x(p.dtS)} y1={y(p.mag - p.err)} y2={y(p.mag + p.err)} /></g>
             ) : null))}
             {pts.map((p, i) => (p.limit
               ? <path key={i} className={`${cls(p)} lim`} d={TRIANGLE(x(p.dtS), y(p.mag))} />
