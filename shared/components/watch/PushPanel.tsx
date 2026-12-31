@@ -1,11 +1,11 @@
 import * as C from '@shared/components/ui/controls';
 import * as S from './Watch.styled';
-import { usePush } from './push';
+import type { usePush } from './push';
 
 /* "Notify this device" on the alerts list (WatchManager): browser notifications for the same instant
  * alerts, next to the emails. Daily digests stay email only. Logic in ./push.ts. */
-export function PushPanel() {
-  const { state, devices, busy, error, note, enable, disable, test } = usePush();
+export function PushPanel({ push }: { push: ReturnType<typeof usePush> }) {
+  const { state, devices, busy, error, note, enable, disable, test } = push;
   if (state === 'loading' || state === 'no-server') return null;
 
   return (
@@ -24,7 +24,7 @@ export function PushPanel() {
 
       {state === 'off' && (
         <>
-          <C.Muted>Get a notification on this phone or computer as soon as an alert is sent, as well as the email. Daily digests stay email only.</C.Muted>
+          <C.Muted>Get a notification on this phone or computer as soon as an alert is sent, as well as the email, and the pushed updates for alerts that have them. Daily digests stay email only.</C.Muted>
           <C.Actions><C.Primary type="button" disabled={busy} onClick={enable}>Notify this device</C.Primary></C.Actions>
         </>
       )}

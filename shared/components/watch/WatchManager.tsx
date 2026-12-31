@@ -5,6 +5,7 @@ import * as C from '@shared/components/ui/controls';
 import * as S from './Watch.styled';
 import { WatchForm } from './WatchForm';
 import { PushPanel } from './PushPanel';
+import { usePush } from './push';
 import { draftFromRule, emptyDraft, localTimeOfUtcHour, useWatchApi, type WatchDraft, type WatchRule } from './watch';
 
 /* All of a user's email alerts: list (pause / edit / delete) and a form for a new one. Shown in the
@@ -16,11 +17,18 @@ export function WatchManager({ heading }: { heading?: string } = {}) {
   const [draft, setDraft] = useState<WatchDraft | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [confirming, setConfirming] = useState<string | null>(null);   // rule id awaiting "delete?"
+  const push = usePush();
+  // Push updates need a device: the browser makes the subscription, so only the person can turn it on.
+  // No device on the account yet → ticking the box also asks this browser (31 Dec 2026: a user ticked
+  // the box, added no device, and got nothing).
+  const noDevice = push.devices === 0 && push.state !== 'on';
 
   const load = useCallback(() => api(API_ENDPOINTS.watch).then((b) => { setRules(b.rules ?? []); setError(null); }).catch((e) => setError((e as Error).message)), [api]);
   useEffect(() => { if (isLoaded && isSignedIn) load(); }, [isLoaded, isSignedIn]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const act = async (r: WatchRule, what: 'pause' | 'resume' | 'delete' | 'updates-on' | 'updates-off') => {
+    // Ask for notifications first, while the click still counts as a user gesture.
+    if (what === 'updates-on' && noDevice && push.state === 'off') push.enable();
     try {
       if (what === 'delete') await api(API_ENDPOINTS.watchRule(r.id), { method: 'DELETE' });
       else if (what === 'updates-on' || what === 'updates-off') await api(API_ENDPOINTS.watchRule(r.id), { method: 'POST', body: JSON.stringify({ rule: { pushUpdates: what === 'updates-on' } }) });
@@ -41,7 +49,7 @@ export function WatchManager({ heading }: { heading?: string } = {}) {
 
       {error && <C.Error role="alert">{error}</C.Error>}
 
-      {rules && rules.some((r) => r.mode === 'instant') && <PushPanel />}
+      {rules && rules.some((r) => r.mode === 'instant') && <PushPanel push={push} />}
 
       {draft && (
         <C.Panel>
@@ -67,6 +75,17 @@ export function WatchManager({ heading }: { heading?: string } = {}) {
                     <input type="checkbox" checked={!!r.push_updates} onChange={(e) => act(r, e.target.checked ? 'updates-on' : 'updates-off')} />
                     <span>Push updates after the first alert: a better position, a counterpart, a redshift, new circulars, a retraction</span>
                   </C.CheckRow>
+                )}
+                {r.mode === 'instant' && r.push_updates && noDevice && push.state !== 'loading' && push.state !== 'no-server' && (
+                  <S.DeviceHint role="note">
+                    {push.state === 'off' && <>
+                      <span>No device gets these yet. Turn on notifications on the phone or computer where you want them, so we know where to send.</span>
+                      <C.Secondary type="button" disabled={push.busy} onClick={push.enable}>Notify this device</C.Secondary>
+                    </>}
+                    {push.state === 'denied' && <span>No device gets these yet: notifications are blocked for starithm.ai in this browser. Allow them in the browser’s site settings, then reload.</span>}
+                    {push.state === 'ios-install' && <span>No device gets these yet. On iPhone and iPad, add Starithm to the Home Screen first (steps above).</span>}
+                    {push.state === 'unsupported' && <span>No device gets these yet, and this browser can’t show notifications. Open this page on your phone or another browser to turn them on.</span>}
+                  </S.DeviceHint>
                 )}
               </S.RuleMain>
               <S.RuleActions>
