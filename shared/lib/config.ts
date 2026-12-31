@@ -24,6 +24,8 @@ export const API_ENDPOINTS = {
   publicCircular: (key: string) => `${API_BASE_URL}/api/public/circular/${encodeURIComponent(key)}`,
   eventDetails: (id: string) => `${API_BASE_URL}/api/events/${id}`,
   publicEvent: (id: string) => `${API_BASE_URL}/api/public/events/${id}`,
+  // Power-law / broken power-law fit to the afterglow (the MCP fit_light_curve, NovaTrace mcp/lightcurve-fit.ts).
+  publicLightCurveFit: (id: string) => `${API_BASE_URL}/api/public/events/${encodeURIComponent(id)}/lightcurve-fit`,
   publicEventList: `${API_BASE_URL}/api/public/events`,
   publicLatest: `${API_BASE_URL}/api/public/latest`,
   publicSearch: (q: string) => `${API_BASE_URL}/api/public/search?q=${encodeURIComponent(q)}`,
