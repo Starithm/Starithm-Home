@@ -36,7 +36,7 @@ import { RecordSection, SectionToggle, SectionsProvider, useSections } from '../
 import { EventObservations } from '../components/EventObservations';
 import { EventLightCurve, type LightCurve } from '../components/EventLightCurve';
 import { EventOpticalLightCurve, type OpticalCurve } from '../components/EventOpticalLightCurve';
-import { AskAfterglow } from '../components/AskAfterglow';
+import { AskAfterglow, type AfterglowFit } from '../components/AskAfterglow';
 import { EventIceCat } from '../components/EventIceCat';
 import { EventBurstProperties } from '../components/EventBurstProperties';
 import { EventSourceProperties } from '../components/EventSourceProperties';
@@ -870,7 +870,7 @@ function EventRecord({ canonicalId }: { canonicalId?: string }) {
             position={event.raDeg != null && event.decDeg != null ? { raDeg: event.raDeg, decDeg: event.decDeg, errorDeg: err } : null} />}
 
           {/* The event's magnitudes from its own circulars: the Ask page's Afterglow chart, same component. */}
-          <EventAfterglow circulars={event.circulars} t0={event.t0} kind={event.alertKind ?? null} onOpenCircular={openCircular} />
+          <EventAfterglow canonicalId={event.canonicalId} circulars={event.circulars} t0={event.t0} kind={event.alertKind ?? null} onOpenCircular={openCircular} />
 
           {/* The other instruments' triggers matched to this burst (one page per burst). */}
           {event.group && (
@@ -1135,10 +1135,22 @@ function EventRecord({ canonicalId }: { canonicalId?: string }) {
 }
 
 /** The Afterglow chart (components/AskAfterglow) fed from the page's own circular rows. No magnitudes, no section. */
-function EventAfterglow({ circulars, t0, kind, onOpenCircular }: {
-  circulars: Parameters<typeof photometryPoints>[0]; t0: string | null; kind: string | null; onOpenCircular: (alertKey: string) => void;
+function EventAfterglow({ canonicalId, circulars, t0, kind, onOpenCircular }: {
+  canonicalId: string; circulars: Parameters<typeof photometryPoints>[0]; t0: string | null; kind: string | null; onOpenCircular: (alertKey: string) => void;
 }) {
   const points = useMemo(() => photometryPoints(circulars, t0), [circulars, t0]);
+  // The power-law / broken power-law fit drawn over the points (asked for by an SVOM researcher, 2026-12-31). Same
+  // fit as the MCP fit_light_curve. Only with enough detections; no fit, the chart as before.
+  const [fit, setFit] = useState<AfterglowFit | null>(null);
+  const detections = points.filter((p) => !p.limit).length;
+  useEffect(() => {
+    setFit(null);
+    if (detections < 3) return;
+    let live = true;
+    fetch(API_ENDPOINTS.publicLightCurveFit(canonicalId)).then((r) => (r.ok ? r.json() : null))
+      .then((b) => { if (live && b?.fit) setFit(b); }).catch(() => {});
+    return () => { live = false; };
+  }, [canonicalId, detections]);
   if (!points.length) return null;
-  return <RecordSection id="afterglow"><AskAfterglow points={points} kind={kind} onOpen={onOpenCircular} /></RecordSection>;
+  return <RecordSection id="afterglow"><AskAfterglow points={points} kind={kind} onOpen={onOpenCircular} fit={fit} /></RecordSection>;
 }

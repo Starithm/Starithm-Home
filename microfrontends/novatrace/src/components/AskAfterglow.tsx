@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
 import type { PhotometryPoint } from '@novatrace/lib/askCosmos';
-import { LcChart, LcLegend, LcTip, LcWrap } from '../styled_pages/EventRecord.styled';
+import { FitNote, LcChart, LcLegend, LcTip, LcWrap } from '../styled_pages/EventRecord.styled';
 import { FAMS, TRIANGLE } from './EventOpticalLightCurve';
 import { Card, SectionHead, SectionLabel, SectionNote } from '@novatrace/styled_pages/AskPage.styled';
 
@@ -13,13 +13,42 @@ import { Card, SectionHead, SectionLabel, SectionNote } from '@novatrace/styled_
 const W = 560, H = 260, L = 46, R = 10, T = 10, B = 34;
 const TICKS: [number, string][] = [[1, '1 s'], [10, '10 s'], [60, '1 min'], [600, '10 min'], [3600, '1 h'], [36000, '10 h'],
   [86400, '1 d'], [864000, '10 d'], [8640000, '100 d']];
+/** The fit from GET /api/public/events/:id/lightcurve-fit (only the fields drawn here). Same as the MCP fit_light_curve. */
+export interface AfterglowFit {
+  quality?: 'good' | 'fair' | 'poor'; quality_note?: string;
+  fit: null | {
+    model: string; alpha: number; alpha_err: number; alpha_after_break?: number; alpha_after_break_err?: number;
+    t_break?: string; t_break_s?: number; t_break_range?: string; reduced_chi2: number | null; at_1_day: Record<string, number>;
+  };
+  points_used?: { band: string; t_since_t0_s: number }[];
+  n_points?: number; limits_in_conflict?: unknown[];
+}
+const LOG_1D = Math.log10(86400);
+/** m_b(t) = m_b(1 d) + 2.5 α1 log10(min(t, t_b)/1 d) + 2.5 α2 log10(max(t, t_b)/t_b): the backend's model, continuous at t_b. */
+export function fitMag(f: NonNullable<AfterglowFit['fit']>, band: string, t: number): number | null {
+  const m1 = f.at_1_day[band];
+  if (m1 == null || !(t > 0)) return null;
+  const xv = Math.log10(t);
+  if (f.t_break_s == null || f.alpha_after_break == null) return m1 + 2.5 * f.alpha * (xv - LOG_1D);
+  const xb = Math.log10(f.t_break_s);
+  return m1 + 2.5 * (f.alpha * (Math.min(xv, xb) - Math.min(LOG_1D, xb)) + f.alpha_after_break * (Math.max(xv - xb, 0) - Math.max(LOG_1D - xb, 0)));
+}
+/** Lines for the best-sampled bands only (a burst like GRB 221009A has 30+ bands). Vega bands are left out: the chart
+ *  draws points in AB, the fit keeps Vega magnitudes as reported (their own offset), so a Vega line would sit off its points. */
+export function fitBands(fitRes: AfterglowFit, max = 3): string[] {
+  const n = new Map<string, number>();
+  for (const p of fitRes.points_used ?? []) if (!/\(Vega\)/.test(p.band)) n.set(p.band, (n.get(p.band) ?? 0) + 1);
+  return [...n.entries()].filter(([, k]) => k >= 3).sort((a, b) => b[1] - a[1]).slice(0, max).map(([b]) => b);
+}
+const fmtA = (v: number, e?: number) => `${v.toFixed(2)}${e != null ? ` ± ${e.toFixed(2)}` : ''}`;
+
 const fmtDt = (s: number) => s < 120 ? `${Math.round(s)} s` : s < 7200 ? `${(s / 60).toFixed(s < 600 ? 1 : 0)} min`
   : s < 172800 ? `${(s / 3600).toFixed(s < 36000 ? 1 : 0)} h` : `${(s / 86400).toFixed(1)} d`;
 
 /** "AT 2025ulz", "AT2025ulz", "ZTF25abjmnps/AT2025ulz" → one key per object, so name variants count once. */
 const objectKey = (n: string) => (n.match(/\b(?:AT|SN)\s*\d{4}[a-z]+/i)?.[0] ?? n).replace(/^(?:AT|SN)\s*/i, '').toLowerCase();
 
-export function AskAfterglow({ points, kind, onOpen }: { points: PhotometryPoint[]; kind?: string | null; onOpen: (key: string) => void }) {
+export function AskAfterglow({ points, kind, onOpen, fit }: { points: PhotometryPoint[]; kind?: string | null; onOpen: (key: string) => void; fit?: AfterglowFit | null }) {
   const svgRef = useRef<SVGSVGElement>(null);
   const [hover, setHover] = useState<number | null>(null);
   const pts = useMemo(() => points.filter((p) => p.dtS > 0 && Number.isFinite(p.mag)), [points]);
@@ -43,6 +72,19 @@ export function AskAfterglow({ points, kind, onOpen }: { points: PhotometryPoint
     new Map<string, string>()).values()];
   // A GRB's optical counterpart is its afterglow; anything else (a GW / neutrino candidate) is a proposed counterpart.
   const title = String(kind ?? '').toLowerCase() === 'grb' ? 'Afterglow' : 'Counterpart light curve';
+
+  // The fit (event page only): a line per best-sampled band over that band's own time range, coloured like its points.
+  const f = fit?.fit ?? null;
+  const lines = f ? fitBands(fit!).map((band) => {
+    const ts = (fit!.points_used ?? []).filter((p) => p.band === band).map((p) => p.t_since_t0_s).filter((t) => t > 0);
+    const famOf = pts.find((p) => p.band === band)?.family ?? 'white';
+    const lo = Math.log10(Math.min(...ts)), hi = Math.log10(Math.max(...ts));
+    const xs = Array.from({ length: 41 }, (_, i) => 10 ** (lo + ((hi - lo) * i) / 40));
+    const d = xs.map((t) => [t, fitMag(f, band, t)] as const).filter(([, m]) => m != null && m >= ya - 1 && m <= yb + 1)
+      .map(([t, m], i) => `${i ? 'L' : 'M'}${x(t).toFixed(1)},${y(m!).toFixed(1)}`).join(' ');
+    return { band, cls: FAMS.find((q) => q.id === famOf)?.cls ?? 'b-white', d };
+  }).filter((l) => l.d) : [];
+  const breakX = f?.t_break_s && Math.log10(f.t_break_s) >= xa && Math.log10(f.t_break_s) <= xb ? x(f.t_break_s) : null;
 
   const nearest = (e: React.MouseEvent<SVGSVGElement>) => {
     const r = svgRef.current?.getBoundingClientRect();
@@ -71,6 +113,7 @@ export function AskAfterglow({ points, kind, onOpen }: { points: PhotometryPoint
                 <rect className={`${f.cls} ${f.id === 'white' ? 'open' : 'filled'}`} x="1.5" y="1.5" width="9" height="9" rx="2" /></svg>
                 {f.id === 'blue' ? 'Blue–green (u g B V)' : f.id === 'red' ? 'Red (r R)' : f.id === 'ir' ? 'Near-IR (i z J H K)' : 'Unfiltered / clear'}</span>
             ))}
+            {lines.length > 0 && <span><svg width="16" height="12" aria-hidden="true"><path className="fitline" style={{ ['--c' as any]: 'currentColor' }} d="M1,9 L15,3" /></svg>Fit ({lines.map((l) => l.band).join(', ')})</span>}
             {pts.some((p) => p.limit) && <span><svg width="12" height="12" aria-hidden="true"><path className="lim" style={{ ['--c' as any]: 'currentColor' }} d="M2,3 L10,3 L6,10 Z" /></svg>Upper limit (fainter than)</span>}
           </div>
         </LcLegend>
@@ -100,6 +143,8 @@ export function AskAfterglow({ points, kind, onOpen }: { points: PhotometryPoint
             {pts.map((p, i) => (p.limit
               ? <path key={i} className={`${cls(p)} lim`} d={TRIANGLE(x(p.dtS), y(p.mag))} />
               : <circle key={i} className={`${cls(p)} ${p.family === 'white' ? 'open' : 'filled'} gcn`} cx={x(p.dtS)} cy={y(p.mag)} r={3.6} />))}
+            {breakX != null && <line className="fitbreak" x1={breakX} x2={breakX} y1={T} y2={H - B} />}
+            {lines.map((l) => <path key={l.band} className={`${l.cls} fitline`} d={l.d} />)}
             {hp && <circle className="hover-ring" cx={x(hp.dtS)} cy={y(hp.mag)} r={7} />}
           </LcChart>
           {hp && (
@@ -115,6 +160,18 @@ export function AskAfterglow({ points, kind, onOpen }: { points: PhotometryPoint
             </LcTip>
           )}
         </LcWrap>
+        {f && (
+          <FitNote>
+            <strong>{f.model === 'broken power law' ? 'Broken power law' : 'Power law'}</strong>, F ∝ t<sup>−α</sup>:{' '}
+            {f.alpha_after_break != null
+              ? <>α₁ = {fmtA(f.alpha, f.alpha_err)}, break at {f.t_break}{f.t_break_range ? ` (${f.t_break_range})` : ''}, α₂ = {fmtA(f.alpha_after_break, f.alpha_after_break_err)}</>
+              : <>α = {fmtA(f.alpha, f.alpha_err)}</>}
+            {' · '}{fit!.n_points} points{f.reduced_chi2 != null ? ` · χ²/dof ${f.reduced_chi2.toFixed(1)}` : ''}
+            {fit!.quality && fit!.quality !== 'good' && fit!.quality_note && <><br /><span>Fit quality {fit!.quality}: {fit!.quality_note.replace(/ Look at points_used.*$/, '')}</span></>}
+            {(fit!.limits_in_conflict?.length ?? 0) > 0 && <><br /><span>{fit!.limits_in_conflict!.length} reported upper limit{fit!.limits_in_conflict!.length === 1 ? ' is' : 's are'} fainter than the fit predicts at {fit!.limits_in_conflict!.length === 1 ? 'its' : 'their'} time.</span></>}
+            <br /><span>Starithm's own fit to the magnitudes above: one decay index for all bands, each band its own offset; a break only when it clearly beats a single power law (ΔBIC &gt; 6). Not corrected for extinction. The same fit is available to AI assistants through the MCP tool fit_light_curve, with every point and its circular.</span>
+          </FitNote>
+        )}
       </Card>
     </section>
   );

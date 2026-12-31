@@ -1077,6 +1077,20 @@ export const LcChart = styled(Chart)`
   .err line { stroke: var(--c); stroke-width: 1; opacity: 0.55; }
   .err--gcn line { opacity: 0.85; }
   .hover-ring { fill: none; stroke: ${PLATINUM}; stroke-width: 1.2; }
+  /* The afterglow fit (AskAfterglow on the event page): a line per band, the break as a faint dashed rule. */
+  .fitline { fill: none; stroke: var(--c); stroke-width: 1.6; opacity: 0.85; stroke-linecap: round; }
+  .fitbreak { stroke: ${line(0.35)}; stroke-width: 1; stroke-dasharray: 3 4; }
+`;
+
+/* Under the afterglow chart: the fit's numbers, then how it was made. */
+export const FitNote = styled.p`
+  margin: 10px 0 0;
+  font-size: ${fs(12)};
+  line-height: 1.55;
+  color: ${line(0.78)};
+  strong { color: ${line(0.92)}; font-weight: 600; }
+  span { color: ${line(0.55)}; }
+  sup { font-size: 0.72em; }
 `;
 
 export const LcTip = styled.div`
@@ -1108,6 +1122,7 @@ export const LcLegend = styled.div`
   .filled { fill: var(--c); }
   .open { fill: none; stroke: var(--c); stroke-width: 1.4; }
   .lim { fill: none; stroke: var(--c); stroke-width: 1.3; }
+  .fitline { fill: none; stroke: var(--c); stroke-width: 1.6; }
   /* The shape key is about shape, so it is drawn in neutral ink. */
   .shapes { --c: ${line(0.7)}; }
 `;
