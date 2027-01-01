@@ -51,6 +51,8 @@ export type AskEvent =
   | { type: 'text'; block: number; text: string }
   | { type: 'citation'; block: number; key: string; citedText: string }
   | { type: 'done'; searchId: string | null; kind: AskKind; message?: string;
+      // Under a candidate answer ("potential QPO", "not yet studied"): ask again through the MCP server.
+      tip?: { text: string; href: string; label: string };
       answer: AnswerSentence[]; dropped: number; check: { sentences: number; circulars: number }; ms: number }
   | { type: 'limited'; reason: 'sign_in' | 'daily' | 'busy'; message: string }
   // After a degraded answer, on the same stream: semantic search is back for this question.
