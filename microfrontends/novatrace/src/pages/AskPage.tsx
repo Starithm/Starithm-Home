@@ -368,8 +368,9 @@ export default function AskPage() {
                 // Keep in step with novatrace_microservice/service/ask-about.ts.
                 <S.SectionNote>
                   Evren answers only from Starithm's records: GCN Notices, GCN Circulars and ATels, with values from the
-                  Swift GRB table, the Fermi GBM burst catalogue, GWTC and IceCat-1. It does not search the open web, and
-                  results published only in papers are not included yet (we are working on this).
+                  Swift GRB table, the Fermi GBM burst catalogue, GWTC and IceCat-1. It does not search the open web. It
+                  looks up each event's papers in NASA ADS and cites them; values published only in papers are read for
+                  some events so far, so one can still be missing.
                 </S.SectionNote>
               )}
             </S.MobileOnly>
