@@ -46,6 +46,7 @@ interface State {
   answer: AnswerSentence[] | null;
   kind: AskKind | null;
   message: string | null;
+  tip: { text: string; href: string; label: string } | null;
   searchId: string | null;
   check: { sentences: number; circulars: number } | null;
   ms: number | null;
@@ -55,7 +56,7 @@ interface State {
 
 const EMPTY: State = {
   phase: 'idle', steps: {}, sources: null, degraded: false, upgrade: false, ended: false, event: null, photometry: null, events: null, draft: [],
-  answer: null, kind: null, message: null, searchId: null, check: null, ms: null,
+  answer: null, kind: null, message: null, tip: null, searchId: null, check: null, ms: null,
 };
 
 type Action = { type: 'start' } | { type: 'ended' } | { type: 'event'; e: AskEvent };
@@ -80,7 +81,7 @@ function reduce(s: State, a: Action): State {
       return { ...s, draft };
     }
     case 'done': return {
-      ...s, phase: 'done', kind: e.kind, message: e.message ?? null, searchId: e.searchId,
+      ...s, phase: 'done', kind: e.kind, message: e.message ?? null, tip: e.tip ?? null, searchId: e.searchId,
       answer: e.answer, check: e.check, ms: e.ms,
     };
     // Refused before answering: put the previous answer back (the gate says it stays).
@@ -331,6 +332,14 @@ export default function AskPage() {
                 )}
                 {state.draft.length > 0 && working && <WorkingSteps steps={state.steps} done={false} compact />}
               </section>
+
+              {/* A candidate question ("potential QPO", "not yet studied"): Evren gives a shortlist from our records; the
+                  researcher's own assistant, with the MCP server and web search, can look wider. */}
+              {state.phase === 'done' && state.tip && (
+                <S.Notice $tone="info">
+                  <span>{state.tip.text} <S.Link href={state.tip.href}>{state.tip.label}</S.Link></span>
+                </S.Notice>
+              )}
 
               {state.phase === 'done' && foundNothing ? (
                 <HelpBuild searchId={state.searchId} signedIn={!!isSignedIn} onSignIn={signIn}
